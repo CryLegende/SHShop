@@ -41,13 +41,17 @@ public final class Panier {
 
     final List<Groupe> groupes = new ArrayList<>(8);
     private final Map<Article, Groupe> parArticle = new HashMap<>(16);
-    // cases de l'inventaire touchées : case, objet d'origine (jamais modifié), quantité prise
+    // cases de l'inventaire touchées : case, objet de la case (vue directe sur la case), quantité d'origine, quantité
+    // prise, modèle de son lot (pour la remettre telle quelle si le paiement échoue)
     int nbCases;
     int[] cases = new int[8];
     ItemStack[] originaux = new ItemStack[8];
+    int[] quantites = new int[8];
     int[] pris = new int[8];
+    ItemStack[] modeles = new ItemStack[8];
 
-    public void ajouter(Article a, ItemStack objet, int quantite) {
+    /** Ajoute des objets ; rend le modèle de leur lot (objet identique, quantité 1). */
+    public ItemStack ajouter(Article a, ItemStack objet, int quantite) {
         Groupe g = parArticle.get(a);
         if (g == null) {
             g = new Groupe(a);
@@ -75,17 +79,23 @@ public final class Panier {
             }
         }
         lot.quantite += quantite;
+        return lot.modele;
     }
 
-    void noterCase(int c, ItemStack original, int n) {
+    void noterCase(int c, ItemStack original, int n, ItemStack modele) {
         if (nbCases == cases.length) {
-            cases = java.util.Arrays.copyOf(cases, nbCases * 2);
-            originaux = java.util.Arrays.copyOf(originaux, nbCases * 2);
-            pris = java.util.Arrays.copyOf(pris, nbCases * 2);
+            int t = nbCases * 2;
+            cases = java.util.Arrays.copyOf(cases, t);
+            originaux = java.util.Arrays.copyOf(originaux, t);
+            quantites = java.util.Arrays.copyOf(quantites, t);
+            pris = java.util.Arrays.copyOf(pris, t);
+            modeles = java.util.Arrays.copyOf(modeles, t);
         }
         cases[nbCases] = c;
         originaux[nbCases] = original;
+        quantites[nbCases] = original.getAmount();
         pris[nbCases] = n;
+        modeles[nbCases] = modele;
         nbCases++;
     }
 

@@ -74,8 +74,7 @@ public final class Ventes {
                 continue;
             }
             int n = (int) Math.min(objet.getAmount(), reste);
-            panier.ajouter(a, objet, n);
-            panier.noterCase(i, objet, n);
+            panier.noterCase(i, objet, n, panier.ajouter(a, objet, n));
             reste -= n;
         }
         return panier;
@@ -119,18 +118,27 @@ public final class Ventes {
         return false;
     }
 
-    /** Vend ce qui a été lu dans l'inventaire : les cases sont vidées avant le paiement, remises s'il échoue. */
+    /**
+     * Vend ce qui a été lu dans l'inventaire : les cases sont vidées avant le paiement, remises s'il échoue. Les objets lus
+     * sont des vues directes sur les cases : les réduire vide la case sans paquet par case (le client est mis à jour en une
+     * fois à la fin du tick, comme quand le jeu consomme un objet). Tout se passe dans le même tick, sur le fil du joueur.
+     */
     public Bilan vendreInventaire(Player p, EtatPrix etat, Panier panier, String canal) {
         PlayerInventory inv = p.getInventory();
         return vendre(p, etat, panier, canal, () -> {
             for (int k = 0; k < panier.nbCases; k++) {
-                ItemStack o = panier.originaux[k];
-                int reste = o.getAmount() - panier.pris[k];
-                inv.setItem(panier.cases[k], reste <= 0 ? null : o.asQuantity(reste));
+                int reste = panier.quantites[k] - panier.pris[k];
+                panier.originaux[k].setAmount(reste);
+                // la case doit refléter le retrait ; sinon (vue qui n'était pas directe), elle est posée à la main
+                ItemStack apres = inv.getItem(panier.cases[k]);
+                int vu = apres == null || apres.isEmpty() ? 0 : apres.getAmount();
+                if (vu != reste) {
+                    inv.setItem(panier.cases[k], reste <= 0 ? null : panier.modeles[k].asQuantity(reste));
+                }
             }
         }, () -> {
             for (int k = 0; k < panier.nbCases; k++) {
-                inv.setItem(panier.cases[k], panier.originaux[k]);
+                inv.setItem(panier.cases[k], panier.modeles[k].asQuantity(panier.quantites[k]));
             }
         });
     }

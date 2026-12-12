@@ -159,8 +159,7 @@ public final class Actions {
             return;
         }
         Panier panier = new Panier();
-        panier.ajouter(a, main, n);
-        panier.noterCase(p.getInventory().getHeldItemSlot(), main, n);
+        panier.noterCase(p.getInventory().getHeldItemSlot(), main, n, panier.ajouter(a, main, n));
         conclure(p, plugin.ventes().vendreInventaire(p, etat, panier, "vendre"), "vente.fait", nom(a), false);
     }
 
