@@ -36,6 +36,7 @@ public final class Reglages {
 
     public final int precisMaximum;
     public final int remplirMaximum;
+    public final boolean achatGratuit;
     public final boolean exclureArmure;
     public final boolean exclureMainSecondaire;
     public final boolean venteSousAchat;
@@ -118,6 +119,7 @@ public final class Reglages {
 
         this.precisMaximum = Math.max(1, c.getInt("achat.quantite-precise-maximum", 2304));
         this.remplirMaximum = Math.max(1, c.getInt("achat.remplir-maximum", 2304));
+        this.achatGratuit = c.getBoolean("achat.prix-nul-gratuit", false);
         this.exclureArmure = c.getBoolean("vente.exclure-armure", true);
         this.exclureMainSecondaire = c.getBoolean("vente.exclure-main-secondaire", false);
         this.venteSousAchat = c.getBoolean("vente.jamais-au-dessus-de-l-achat", true);

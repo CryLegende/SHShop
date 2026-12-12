@@ -22,6 +22,7 @@ import java.util.Map;
 final class MenuPiles extends MenuShop {
 
     private final Menus menus;
+    private final ConfigMenus.Piles p;
     private final Article article;
     private final Runnable retour;
     private final int pile;
@@ -33,13 +34,13 @@ final class MenuPiles extends MenuShop {
         this.article = article;
         this.retour = retour;
         this.pile = Math.max(1, article.materiau.getMaxStackSize());
-        ConfigMenus.Piles p = plugin.fichiers().menus().piles;
+        // les cases restent celles de l'ouverture, même si menu.yml est relu entre-temps
+        this.p = plugin.fichiers().menus().piles;
         creer(p.lignes(), p.titre().replace("{objet}", plugin.actions().nom(article)));
     }
 
     @Override
     protected void remplir() {
-        ConfigMenus.Piles p = plugin.fichiers().menus().piles;
         EtatPrix etat = plugin.prix().etat();
         MoteurPrix moteur = plugin.prix();
         double unite = moteur.achat(etat, article, moteur.modificateurs(joueur));
@@ -75,7 +76,6 @@ final class MenuPiles extends MenuShop {
 
     @Override
     public void clic(int slot, ClickType type) {
-        ConfigMenus.Piles p = plugin.fichiers().menus().piles;
         if (sur(p.retour(), slot)) {
             plugin.reglages().sonNavigation.jouer(joueur);
             menus.plusTard(joueur, retour);

@@ -108,7 +108,7 @@ public final class SHShop extends JavaPlugin implements Listener {
         reprises(reprise);
 
         prix = new MoteurPrix(construireEtat(fichiers, System.currentTimeMillis()));
-        prix.regler(r.modificateurs, r.venteSousAchat);
+        prix.regler(r.modificateurs, r.venteSousAchat, r.achatGratuit);
         ventes = new Ventes(this);
         achats = new Achats(this);
         placeholders = new Placeholders(this);
@@ -313,7 +313,7 @@ public final class SHShop extends JavaPlugin implements Listener {
         }
         Reglages r = f.reglages();
         fichiers = f;
-        prix.regler(r.modificateurs, r.venteSousAchat);
+        prix.regler(r.modificateurs, r.venteSousAchat, r.achatGratuit);
         totaux.fuseau(r.fuseau);
         rachats.regler(r.rachatMinutes, r.rachatEntrees, r.rachatIgnores);
         reconstruirePrix();

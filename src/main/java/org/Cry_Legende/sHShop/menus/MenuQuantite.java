@@ -23,6 +23,7 @@ import java.util.List;
 final class MenuQuantite extends MenuShop {
 
     private final Menus menus;
+    private final ConfigMenus.Quantite q;
     private final Article article;
     private final boolean achat;
     private final Runnable retour;
@@ -37,13 +38,13 @@ final class MenuQuantite extends MenuShop {
         this.retour = retour;
         this.pile = Math.max(1, article.materiau.getMaxStackSize());
         this.quantite = Math.clamp(quantite, 1, pile);
-        ConfigMenus.Quantite q = plugin.fichiers().menus().quantite;
+        // les cases restent celles de l'ouverture, même si menu.yml est relu entre-temps
+        this.q = plugin.fichiers().menus().quantite;
         creer(q.lignes(), (achat ? q.titreAchat() : q.titreVente()).replace("{objet}", plugin.actions().nom(article)));
     }
 
     @Override
     protected void remplir() {
-        ConfigMenus.Quantite q = plugin.fichiers().menus().quantite;
         EtatPrix etat = plugin.prix().etat();
         Article article = etat.resoudre(this.article);
         if (article == null) {
@@ -109,10 +110,9 @@ final class MenuQuantite extends MenuShop {
 
     @Override
     public void clic(int slot, ClickType type) {
-        ConfigMenus.Quantite q = plugin.fichiers().menus().quantite;
         Article a = actuel(article);
         if (a == null) {
-            joueur.closeInventory();
+            menus.plusTard(joueur, joueur::closeInventory);
             return;
         }
         int avant = quantite;

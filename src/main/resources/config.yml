@@ -119,6 +119,9 @@ achat:
   quantite-precise-maximum: 2304
   # Quantité la plus grande achetée par « Remplir l'inventaire »
   remplir-maximum: 2304
+  # Un prix d'achat ramené à 0 ou moins (évènement, modificateur) : vrai = l'objet est donné, faux = il ne s'achète plus.
+  # Un prix de vente ramené à 0 ne vend jamais (les objets ne partent pas pour rien).
+  prix-nul-gratuit: false
 
 vente:
   # /vendre tout, pages et maintout : laisser l'armure portée
