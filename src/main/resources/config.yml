@@ -129,6 +129,9 @@ vente:
   jamais-au-dessus-de-l-achat: true
   # Délai minimal entre deux /vendre pages d'un même joueur, en ticks (20 = 1 s)
   pages-attente-ticks: 40
+  # Objets marqués par ces clés (données de plugin) jamais vendus, même par un article « comparer: materiau »
+  jamais-vendus:
+    - "shinventorypages:is_switcher"
 
 # Sons : clé du jeu (minecraft:ui.button.click) ou ancien nom (UI_BUTTON_CLICK), volume et hauteur ; son "" = aucun
 sons:

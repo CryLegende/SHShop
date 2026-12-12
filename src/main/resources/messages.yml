@@ -115,7 +115,6 @@ saisie:
     # Mot qui annule une saisie dans le chat
     mot-annuler: "annuler"
     annule: "{prefixe}Saisie &cannulée&7."
-    expire: "{prefixe}Temps écoulé, saisie &cannulée&7."
   expire: "{prefixe}Cette fenêtre a &cexpiré&7, recommencez."
 
 recherche:

@@ -1,5 +1,8 @@
 package org.Cry_Legende.sHShop;
 
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
@@ -24,7 +27,11 @@ public record Son(String cle, float volume, float hauteur) {
             if (s == null) {
                 return AUCUN;
             }
-            cle = s.key().asString();
+            NamespacedKey k = RegistryAccess.registryAccess().getRegistry(RegistryKey.SOUND_EVENT).getKey(s);
+            if (k == null) {
+                return AUCUN;
+            }
+            cle = k.asString();
         }
         return new Son(cle, (float) c.getDouble(chemin + ".volume", 1.0), (float) c.getDouble(chemin + ".hauteur", 1.0));
     }

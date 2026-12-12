@@ -1,19 +1,80 @@
 package org.Cry_Legende.sHShop;
 
+import org.Cry_Legende.sHShop.api.Acces;
+import org.Cry_Legende.sHShop.api.SHShopAPI;
+import org.Cry_Legende.sHShop.boutique.Achats;
+import org.Cry_Legende.sHShop.boutique.Actions;
+import org.Cry_Legende.sHShop.boutique.Economie;
+import org.Cry_Legende.sHShop.boutique.LienPages;
+import org.Cry_Legende.sHShop.boutique.Pages;
+import org.Cry_Legende.sHShop.boutique.Ventes;
+import org.Cry_Legende.sHShop.catalogue.Article;
+import org.Cry_Legende.sHShop.donnees.CalculMarche;
+import org.Cry_Legende.sHShop.donnees.Classement;
+import org.Cry_Legende.sHShop.donnees.CompteurVentes;
+import org.Cry_Legende.sHShop.donnees.CoursMarche;
+import org.Cry_Legende.sHShop.donnees.Forcages;
+import org.Cry_Legende.sHShop.donnees.Journal;
+import org.Cry_Legende.sHShop.donnees.Rachats;
+import org.Cry_Legende.sHShop.donnees.TotauxJour;
+import org.Cry_Legende.sHShop.menus.Menus;
+import org.Cry_Legende.sHShop.menus.Saisies;
+import org.Cry_Legende.sHShop.noms.FichiersDuJeu;
+import org.Cry_Legende.sHShop.noms.Noms;
+import org.Cry_Legende.sHShop.prix.Bareme;
+import org.Cry_Legende.sHShop.prix.EtatPrix;
+import org.Cry_Legende.sHShop.prix.Evenements;
+import org.Cry_Legende.sHShop.prix.MoteurPrix;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.NamespacedKey;
+import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.server.PluginDisableEvent;
+import org.bukkit.event.server.PluginEnableEvent;
 import org.bukkit.permissions.Permission;
 import org.bukkit.plugin.PluginManager;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
+import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
 
-public final class SHShop extends JavaPlugin {
+public final class SHShop extends JavaPlugin implements Listener {
 
     private volatile Fichiers fichiers;
+    private MoteurPrix prix;
+    private final Economie economie = new Economie();
+    private volatile Pages pages = Pages.AUCUNE;
+    private final Noms noms = new Noms();
+    private TotauxJour totaux;
+    private CompteurVentes compteur;
+    private Classement classement;
+    private Rachats rachats;
+    private CoursMarche cours;
+    private Forcages forcages;
+    private Journal journal;
+    private CalculMarche calcul;
+    private Ventes ventes;
+    private Achats achats;
+    private Actions actions;
+    private Menus menus;
+    private Saisies saisies;
+    private DialogBlindness aveuglement;
+    private ApiShop api;
+    private Placeholders placeholders;
+    private volatile boolean papi;
+    private Object expansion;
+    private volatile long prochainEvenement = Long.MAX_VALUE;
 
     @Override
     public void onEnable() {
@@ -27,14 +88,125 @@ public final class SHShop extends JavaPlugin {
             return;
         }
         avertir(fichiers.avertissements());
-        PluginCommand admin = Objects.requireNonNull(getCommand("shshop"));
-        admin.setExecutor((s, c, l, a) -> {
-            if (a.length == 1 && a[0].equalsIgnoreCase("reload") && s.hasPermission("shshop.admin.reload")) {
-                recharger(s);
+        Reglages r = fichiers.reglages();
+        preparerNoms();
+
+        File donnees = new File(getDataFolder(), "donnees");
+        File reprise = new File(getDataFolder(), "reprise");
+        totaux = new TotauxJour(r.fuseau);
+        compteur = new CompteurVentes(donnees, getLogger());
+        classement = new Classement(donnees, getLogger());
+        rachats = new Rachats(donnees, getLogger());
+        cours = new CoursMarche(donnees, getLogger());
+        forcages = new Forcages(donnees, getLogger());
+        compteur.charger();
+        classement.charger();
+        rachats.regler(r.rachatMinutes, r.rachatEntrees, r.rachatIgnores);
+        rachats.charger();
+        cours.charger();
+        forcages.charger();
+        reprises(reprise);
+
+        prix = new MoteurPrix(construireEtat(fichiers, System.currentTimeMillis()));
+        prix.regler(r.modificateurs, r.venteSousAchat);
+        ventes = new Ventes(this);
+        achats = new Achats(this);
+        placeholders = new Placeholders(this);
+
+        journal = new Journal(getLogger(), r.base, r.baseActive);
+        calcul = new CalculMarche(getLogger(), () -> fichiers.reglages(), () -> prix.etat(), cours, this::reconstruirePrix);
+        journal.demarrer(r.ecritureSecondes, base -> {
+            LocalDate aujourdhui = LocalDate.now(totaux.fuseau());
+            totaux.reprendre(base.totauxDuJour(aujourdhui), aujourdhui.toEpochDay());
+            boolean repris = calcul.reprendre(base, new File(reprise, "marche.csv"));
+            long periode = fichiers.reglages().marcheRecalculMinutes * 60_000L;
+            if (repris || System.currentTimeMillis() - cours.maj() >= periode) {
+                calcul.recalculer(base);
             }
-            return true;
         });
-        getLogger().info(fichiers.catalogue().categories().size() + " catégorie(s), " + fichiers.catalogue().articles().size() + " article(s).");
+        int minutes = r.marcheRecalculMinutes;
+        journal.planifierAvecBase("Cours du marché", calcul::recalculer, minutes, minutes, TimeUnit.MINUTES);
+        journal.planifierAvecBase("Purge de la base", base -> {
+            Reglages rg = fichiers.reglages();
+            int n = base.purger(LocalDate.now(rg.fuseau).minusDays(rg.retentionJours),
+                    System.currentTimeMillis() - rg.retentionJournalJours * 86_400_000L);
+            if (n > 0) {
+                getLogger().info("Base : " + n + " ligne(s) anciennes effacées.");
+            }
+        }, 10, 360, TimeUnit.MINUTES);
+
+        PluginManager pm = getServer().getPluginManager();
+        pm.registerEvents(economie, this);
+        pm.registerEvents(this, this);
+        liens();
+
+        api = new ApiShop(this);
+        getServer().getServicesManager().register(SHShopAPI.class, api, this, ServicePriority.Normal);
+        Acces.definir(api);
+
+        getServer().getScheduler().runTaskTimerAsynchronously(this, this::surveillerEvenements, 200L, 200L);
+        getServer().getScheduler().runTaskTimerAsynchronously(this, () -> {
+            compteur.sauvegarder();
+            classement.sauvegarder();
+            totaux.nettoyer();
+        }, 1200L, 1200L);
+        getServer().getScheduler().runTaskTimerAsynchronously(this, () -> {
+            rachats.purger();
+            rachats.sauvegarder();
+        }, 600L, 600L);
+
+        actions = new Actions(this);
+        menus = new Menus(this);
+        aveuglement = new DialogBlindness(this, r.aveugler);
+        saisies = new Saisies(this, menus, aveuglement);
+        pm.registerEvents(menus, this);
+        pm.registerEvents(saisies, this);
+        Commandes commandes = new Commandes(this, menus);
+        for (String nom : List.of("shop", "vendre", "sell", "rachat", "shshop")) {
+            PluginCommand c = Objects.requireNonNull(getCommand(nom));
+            c.setExecutor(commandes);
+            c.setTabCompleter(commandes);
+        }
+        Command sell = getServer().getCommandMap().getCommand("sell");
+        if (!(sell instanceof PluginCommand pc) || pc.getPlugin() != this) {
+            getLogger().warning("/sell est pris par un autre plugin : seul /vendre ouvre la boutique.");
+        }
+        getServer().getScheduler().runTaskTimer(this, menus::rafraichirRachats, 20L, 20L);
+        getLogger().info(fichiers.catalogue().categories().size() + " catégorie(s), " + fichiers.catalogue().articles().size()
+                + " article(s), " + fichiers.evenements().liste().size() + " évènement(s) de prix.");
+    }
+
+    @Override
+    public void onDisable() {
+        if (menus != null) {
+            menus.fermerTout();
+        }
+        if (saisies != null) {
+            saisies.vider();
+        }
+        if (aveuglement != null) {
+            aveuglement.shutdown();
+        }
+        if (journal != null) {
+            journal.arreter();
+        }
+        if (compteur != null) {
+            compteur.sauvegarder();
+            classement.sauvegarder();
+            rachats.sauvegarder();
+            forcages.sauvegarder();
+        }
+        if (api != null) {
+            getServer().getServicesManager().unregister(SHShopAPI.class, api);
+            Acces.definir(null);
+        }
+        if (expansion != null) {
+            try {
+                LienPapi.retirer(expansion);
+            } catch (RuntimeException | LinkageError ignored) {
+                // PlaceholderAPI déjà parti
+            }
+        }
     }
 
     /** Premier démarrage : les catégories d'exemple du jar. */
@@ -47,24 +219,182 @@ public final class SHShop extends JavaPlugin {
         }
     }
 
+    /** Noms des objets : copies du jar au premier démarrage, refaits en arrière-plan quand la version du jeu change. */
+    private void preparerNoms() {
+        try {
+            FichiersDuJeu.preparer(this);
+        } catch (Exception e) {
+            getLogger().log(Level.WARNING, "Noms des objets non préparés : " + e.getMessage());
+        }
+        noms.charger(this);
+        if (FichiersDuJeu.aRefaire(this)) {
+            String version = FichiersDuJeu.versionDuServeur();
+            getServer().getScheduler().runTaskAsynchronously(this, () -> {
+                try {
+                    FichiersDuJeu.refaire(this);
+                    noms.charger(this);
+                    getLogger().info("Noms des objets refaits pour " + version + ".");
+                } catch (Exception e) {
+                    getLogger().warning("Noms des objets non refaits pour " + version + " (" + e.getMessage() + "), nouvel essai au prochain démarrage.");
+                }
+            });
+        }
+    }
+
+    /** Reprises uniques de reprise/ (compteur de ventes, classement). */
+    private void reprises(File dossier) {
+        int v = compteur.reprendre(new File(dossier, "ventes.yml"));
+        if (v >= 0) {
+            getLogger().info("Compteur de ventes : " + v + " joueur(s) repris de reprise/ventes.yml.");
+        }
+        int t = classement.reprendre(new File(dossier, "top.yml"), m -> {
+            Article a = fichiers.catalogue().premierVendable(m);
+            return a == null ? null : a.cle;
+        });
+        if (t >= 0) {
+            getLogger().info("Classement : " + t + " objet(s) repris de reprise/top.yml.");
+        }
+    }
+
+    private EtatPrix construireEtat(Fichiers f, long maintenant) {
+        Reglages r = f.reglages();
+        List<Evenements.EvenementPrix> actifs = f.evenements().actifs(forcages.etat(), maintenant);
+        prochainEvenement = f.evenements().prochainChangement(forcages.etat(), maintenant);
+        return EtatPrix.construire(f.catalogue(), actifs, cours.indices(), r.marcheActif, r.marcheAchat, r.marcheVente,
+                r.marcheExclusCategories, r.marcheExclusArticles);
+    }
+
+    /** Refait l'état des prix (catalogue, évènements actifs, cours) et le remplace d'un bloc. */
+    public synchronized void reconstruirePrix() {
+        prix.publier(construireEtat(fichiers, System.currentTimeMillis()));
+    }
+
+    /** Toutes les 10 s : un évènement daté commence ou finit, un forçage expire. */
+    private void surveillerEvenements() {
+        long maintenant = System.currentTimeMillis();
+        if (maintenant < prochainEvenement) {
+            return;
+        }
+        Evenements e = fichiers.evenements();
+        java.util.Map<String, Evenements.Forcage> gardes = e.nettoyer(forcages.etat(), maintenant);
+        if (gardes.size() != forcages.etat().size()) {
+            forcages.remplacer(gardes);
+            forcages.sauvegarder();
+        }
+        reconstruirePrix();
+    }
+
+    /** Lance (marche) ou arrête un évènement à la main, pour {@code dureeMs} (0 = sans fin). */
+    public void forcer(Evenements.EvenementPrix e, boolean marche, long dureeMs) {
+        long maintenant = System.currentTimeMillis();
+        Evenements.Forcage f;
+        if (marche) {
+            f = new Evenements.Forcage(true, dureeMs > 0 ? maintenant + dureeMs : 0);
+        } else if (e.date() && e.fin() != Long.MAX_VALUE && e.fin() > maintenant) {
+            f = new Evenements.Forcage(false, e.fin());
+        } else if (e.date()) {
+            f = new Evenements.Forcage(false, 0);
+        } else {
+            f = null;
+        }
+        forcages.definir(e.id(), f);
+        getServer().getScheduler().runTaskAsynchronously(this, forcages::sauvegarder);
+        reconstruirePrix();
+    }
+
     void recharger(CommandSender s) {
         Fichiers avant = fichiers;
+        Fichiers f;
         try {
-            Fichiers f = Fichiers.lire(this, false);
-            fichiers = f;
-            avertir(f.avertissements());
-            f.textes().envoyer(s, "admin.reload-ok", "categories", String.valueOf(f.catalogue().categories().size()),
-                    "articles", String.valueOf(f.catalogue().articles().size()), "evenements", String.valueOf(f.evenements().liste().size()),
-                    "avertissements", f.avertissements().isEmpty() ? "" : f.textes().texte("admin.reload-avertissements", "n",
-                            String.valueOf(f.avertissements().size())));
+            f = Fichiers.lire(this, false);
         } catch (Fichiers.Erreur e) {
             avant.textes().envoyer(s, "admin.reload-erreur", "fichier", e.fichier, "erreur", e.getMessage());
+            return;
         }
+        Reglages r = f.reglages();
+        fichiers = f;
+        prix.regler(r.modificateurs, r.venteSousAchat);
+        totaux.fuseau(r.fuseau);
+        rachats.regler(r.rachatMinutes, r.rachatEntrees, r.rachatIgnores);
+        reconstruirePrix();
+        aveuglement.setEnabled(r.aveugler);
+        liens();
+        avertir(f.avertissements());
+        f.textes().envoyer(s, "admin.reload-ok", "categories", String.valueOf(f.catalogue().categories().size()),
+                "articles", String.valueOf(f.catalogue().articles().size()), "evenements", String.valueOf(f.evenements().liste().size()),
+                "avertissements", f.avertissements().isEmpty() ? "" : f.textes().texte("admin.reload-avertissements", "n",
+                        String.valueOf(f.avertissements().size())));
+        if (!memeSection(avant.reglages().base, r.base) || avant.reglages().baseActive != r.baseActive) {
+            f.textes().envoyer(s, "admin.reload-redemarrage");
+        }
+    }
+
+    private static boolean memeSection(ConfigurationSection a, ConfigurationSection b) {
+        return a.getValues(true).equals(b.getValues(true));
     }
 
     private void avertir(List<String> avertissements) {
         for (String a : avertissements) {
             getLogger().warning(a);
+        }
+    }
+
+    /** Les plugins facultatifs, revus quand un plugin démarre ou s'arrête. */
+    private void liens() {
+        PluginManager pm = getServer().getPluginManager();
+        boolean p = pm.isPluginEnabled("PlaceholderAPI");
+        if (p && expansion == null) {
+            try {
+                expansion = LienPapi.enregistrer(this, placeholders);
+            } catch (RuntimeException | LinkageError e) {
+                getLogger().warning("Placeholders %shshop_…% non enregistrés : " + e);
+            }
+        } else if (!p) {
+            expansion = null;
+        }
+        papi = p;
+        Pages lien = Pages.AUCUNE;
+        if (pm.isPluginEnabled("SHInventoryPages")) {
+            try {
+                lien = LienPages.ouvrir();
+            } catch (RuntimeException | LinkageError e) {
+                getLogger().warning("SHInventoryPages présent mais son API ne répond pas : seul l'inventaire porté compte (" + e.getMessage() + ")");
+            }
+        }
+        pages = lien;
+    }
+
+    @EventHandler
+    public void pluginDemarre(PluginEnableEvent e) {
+        if (e.getPlugin() != this) {
+            liens();
+        }
+    }
+
+    @EventHandler
+    public void pluginArrete(PluginDisableEvent e) {
+        if (e.getPlugin() != this) {
+            Bukkit.getScheduler().runTask(this, this::liens);
+        }
+    }
+
+    /** La clé de messages.yml qui dit pourquoi la boutique est fermée à ce joueur ici, ou null si elle est ouverte. */
+    public String fermeture(Player p) {
+        Reglages r = reglages();
+        GameMode m = p.getGameMode();
+        if (r.modesInterdits.contains(m)) {
+            return "boutique.mode-interdit";
+        }
+        if (r.mondesInterdits.contains(p.getWorld().getName())) {
+            return "boutique.monde-interdit";
+        }
+        return null;
+    }
+
+    /** Le barème en vigueur sur une vente : un message, jamais une retenue silencieuse. */
+    public void annoncerBareme(Player p, Bareme.Tranche t) {
+        if (t != null) {
+            textes().envoyer(p, "vente.bareme", "seuil", Montants.nombre(t.aPartirDe()), "taux", Montants.nombre(t.taux() * 100));
         }
     }
 
@@ -78,11 +408,107 @@ public final class SHShop extends JavaPlugin {
         }
     }
 
+    // ------------------------------------------------------------------ accès
+
     public Fichiers fichiers() {
         return fichiers;
     }
 
-    static String minuscule(String s) {
-        return s.toLowerCase(Locale.ROOT);
+    public Reglages reglages() {
+        return fichiers.reglages();
     }
+
+    public Textes textes() {
+        return fichiers.textes();
+    }
+
+    public MoteurPrix prix() {
+        return prix;
+    }
+
+    public Economie economie() {
+        return economie;
+    }
+
+    public Pages pages() {
+        return pages;
+    }
+
+    public Noms noms() {
+        return noms;
+    }
+
+    public TotauxJour totaux() {
+        return totaux;
+    }
+
+    public CompteurVentes compteur() {
+        return compteur;
+    }
+
+    public Classement classement() {
+        return classement;
+    }
+
+    public Rachats rachats() {
+        return rachats;
+    }
+
+    public CoursMarche cours() {
+        return cours;
+    }
+
+    public Journal journal() {
+        return journal;
+    }
+
+    public Ventes ventes() {
+        return ventes;
+    }
+
+    public Achats achats() {
+        return achats;
+    }
+
+    public Actions actions() {
+        return actions;
+    }
+
+    public Menus menus() {
+        return menus;
+    }
+
+    public Saisies saisies() {
+        return saisies;
+    }
+
+    public Forcages forcages() {
+        return forcages;
+    }
+
+    public Placeholders placeholders() {
+        return placeholders;
+    }
+
+    ApiShop api() {
+        return api;
+    }
+
+    public boolean papi() {
+        return papi;
+    }
+
+    public List<NamespacedKey> clesProtegees() {
+        return reglages().clesProtegees;
+    }
+
+    /** Lance une tâche sur le fil du joueur (tout de suite si on y est déjà). */
+    public void surFilDuJoueur(Player p, Runnable r) {
+        if (Bukkit.isOwnedByCurrentRegion(p)) {
+            r.run();
+        } else {
+            p.getScheduler().run(this, t -> r.run(), null);
+        }
+    }
+
 }

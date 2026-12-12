@@ -6,6 +6,7 @@ import org.Cry_Legende.sHShop.prix.Marche;
 import org.Cry_Legende.sHShop.prix.Modificateurs;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -39,6 +40,7 @@ public final class Reglages {
     public final boolean exclureMainSecondaire;
     public final boolean venteSousAchat;
     public final int pagesAttenteTicks;
+    public final List<NamespacedKey> clesProtegees;
 
     public final Son sonMenuPrincipal;
     public final Son sonCategorie;
@@ -120,6 +122,16 @@ public final class Reglages {
         this.exclureMainSecondaire = c.getBoolean("vente.exclure-main-secondaire", false);
         this.venteSousAchat = c.getBoolean("vente.jamais-au-dessus-de-l-achat", true);
         this.pagesAttenteTicks = Math.max(0, c.getInt("vente.pages-attente-ticks", 40));
+        List<NamespacedKey> cles = new java.util.ArrayList<>();
+        for (String k : c.getStringList("vente.jamais-vendus")) {
+            NamespacedKey cle = NamespacedKey.fromString(k.strip().toLowerCase(Locale.ROOT));
+            if (cle == null) {
+                log.warning("config.yml (vente.jamais-vendus) : clé illisible « " + k + " »");
+            } else {
+                cles.add(cle);
+            }
+        }
+        this.clesProtegees = List.copyOf(cles);
 
         this.sonMenuPrincipal = Son.lire(c, "sons.menu-principal", log);
         this.sonCategorie = Son.lire(c, "sons.ouverture-categorie", log);

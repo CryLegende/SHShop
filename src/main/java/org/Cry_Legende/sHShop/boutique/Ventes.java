@@ -1,0 +1,215 @@
+package org.Cry_Legende.sHShop.boutique;
+
+import org.Cry_Legende.sHShop.Montants;
+import org.Cry_Legende.sHShop.Reglages;
+import org.Cry_Legende.sHShop.SHShop;
+import org.Cry_Legende.sHShop.api.SHShopVenteEvent;
+import org.Cry_Legende.sHShop.catalogue.Article;
+import org.Cry_Legende.sHShop.catalogue.Catalogue;
+import org.Cry_Legende.sHShop.donnees.Journal;
+import org.Cry_Legende.sHShop.donnees.TotauxJour;
+import org.Cry_Legende.sHShop.prix.Bareme;
+import org.Cry_Legende.sHShop.prix.EtatPrix;
+import org.Cry_Legende.sHShop.prix.MoteurPrix;
+import org.bukkit.Bukkit;
+import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.atomic.LongAdder;
+
+/**
+ * Toutes les ventes de la boutique passent ici : lecture de l'inventaire en un passage (regroupement par article), prix,
+ * barème, retrait des objets, UN paiement, puis compteur, classement, rachat, journal et évènements. Les objets sont
+ * retirés avant le paiement et remis si l'économie le refuse : jamais d'objet perdu ni d'argent sans objet.
+ * À appeler sur le fil du joueur.
+ */
+public final class Ventes {
+
+    public enum Statut { OK, RIEN, PAIEMENT_REFUSE, ECONOMIE_ABSENTE }
+
+    /** Résultat d'une vente : objets vendus, montant touché, brut, et le barème s'il a retenu quelque chose. */
+    public record Bilan(Statut statut, long quantite, double net, double brut, TotauxJour.Application bareme, List<Panier.Groupe> groupes,
+                        long nanosArgent) {
+        public boolean ok() {
+            return statut == Statut.OK;
+        }
+    }
+
+    // coût de /vendre tout (lecture + vente), argent compris et à part, en nanosecondes
+    public final LongAdder toutNombre = new LongAdder();
+    public final LongAdder toutNanos = new LongAdder();
+    public final LongAdder toutArgentNanos = new LongAdder();
+
+    private final SHShop plugin;
+
+    public Ventes(SHShop plugin) {
+        this.plugin = plugin;
+    }
+
+    /**
+     * Lit l'inventaire porté en un passage. {@code seul} : seulement cet article (null : tous) ; {@code limite} : quantité
+     * au plus (-1 : tout) ; {@code stockage} : seulement les 36 cases de rangement (une page posée par SHInventoryPages),
+     * sinon armure et main secondaire selon config.yml.
+     */
+    public Panier lireInventaire(Player p, Catalogue c, Article seul, long limite, boolean stockage) {
+        Reglages r = plugin.reglages();
+        PlayerInventory inv = p.getInventory();
+        ItemStack[] contenu = inv.getContents();
+        Panier panier = new Panier();
+        long reste = limite < 0 ? Long.MAX_VALUE : limite;
+        int fin = Math.min(contenu.length, stockage ? 36 : 41);
+        for (int i = 0; i < fin && reste > 0; i++) {
+            if (i >= 36 && ((i <= 39 && r.exclureArmure) || (i == 40 && r.exclureMainSecondaire))) {
+                continue;
+            }
+            ItemStack objet = contenu[i];
+            if (objet == null || objet.isEmpty()) {
+                continue;
+            }
+            Article a = c.pourVente(objet, p);
+            if (a == null || (seul != null && a != seul) || protege(a, objet)) {
+                continue;
+            }
+            int n = (int) Math.min(objet.getAmount(), reste);
+            panier.ajouter(a, objet, n);
+            panier.noterCase(i, objet, n);
+            reste -= n;
+        }
+        return panier;
+    }
+
+    /** Un objet reconnu par son seul matériau mais marqué par un plugin (sélecteur de pages...) ne se vend jamais. */
+    private boolean protege(Article a, ItemStack objet) {
+        if (a.comparer != Article.Comparaison.MATERIAU) {
+            return false;
+        }
+        List<NamespacedKey> cles = plugin.clesProtegees();
+        if (cles.isEmpty() || !objet.hasItemMeta()) {
+            return false;
+        }
+        var pdc = objet.getPersistentDataContainer();
+        for (NamespacedKey k : cles) {
+            if (pdc.has(k)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Vend ce qui a été lu dans l'inventaire : les cases sont vidées avant le paiement, remises s'il échoue. */
+    public Bilan vendreInventaire(Player p, EtatPrix etat, Panier panier, String canal) {
+        PlayerInventory inv = p.getInventory();
+        return vendre(p, etat, panier, canal, () -> {
+            for (int k = 0; k < panier.nbCases; k++) {
+                ItemStack o = panier.originaux[k];
+                int reste = o.getAmount() - panier.pris[k];
+                inv.setItem(panier.cases[k], reste <= 0 ? null : o.asQuantity(reste));
+            }
+        }, () -> {
+            for (int k = 0; k < panier.nbCases; k++) {
+                inv.setItem(panier.cases[k], panier.originaux[k]);
+            }
+        });
+    }
+
+    /**
+     * Vend des objets déjà sortis de l'inventaire (menu de dépôt) : rien à retirer. Statut autre que OK : rien n'est payé et
+     * l'appelant garde ses objets.
+     */
+    public Bilan vendreHorsInventaire(Player p, EtatPrix etat, Panier panier, String canal) {
+        return vendre(p, etat, panier, canal, () -> {
+        }, () -> {
+        });
+    }
+
+    private Bilan vendre(Player p, EtatPrix etat, Panier panier, String canal, Runnable retirer, Runnable remettre) {
+        if (panier.vide()) {
+            return new Bilan(Statut.RIEN, 0, 0, 0, null, List.of(), 0);
+        }
+        Economie eco = plugin.economie();
+        if (!eco.prete()) {
+            return new Bilan(Statut.ECONOMIE_ABSENTE, 0, 0, 0, null, List.of(), 0);
+        }
+        MoteurPrix moteur = plugin.prix();
+        double[] mods = moteur.modificateurs(p);
+        double brut = 0;
+        long quantite = 0;
+        for (Panier.Groupe g : panier.groupes) {
+            g.unite = Math.max(0, moteur.vente(etat, g.article, mods));
+            g.brut = MoteurPrix.total(g.unite, g.quantite);
+            brut += g.brut;
+            quantite += g.quantite;
+        }
+        brut = MoteurPrix.arrondir(brut);
+        UUID uuid = p.getUniqueId();
+        Bareme bareme = plugin.reglages().bareme;
+        TotauxJour.Application app = plugin.totaux().appliquer(uuid, brut, bareme);
+        double net = app.net();
+        repartir(panier, brut, net);
+        retirer.run();
+        long t0 = System.nanoTime();
+        boolean paye = eco.verser(p, net);
+        long argent = System.nanoTime() - t0;
+        if (!paye) {
+            remettre.run();
+            plugin.totaux().annuler(uuid, brut, net);
+            plugin.getLogger().warning("Vente de " + p.getName() + " refusée par l'économie (" + Montants.nombre(net) + ") : objets rendus");
+            return new Bilan(Statut.PAIEMENT_REFUSE, 0, 0, 0, null, List.of(), 0);
+        }
+        noter(p, panier, canal);
+        return new Bilan(Statut.OK, quantite, net, brut, net < brut - 0.004 ? app : null, panier.groupes, argent);
+    }
+
+    /** Répartit le montant touché entre groupes et lots, au prorata du brut (le dernier prend le reste). */
+    private static void repartir(Panier panier, double brut, double net) {
+        double reste = net;
+        List<Panier.Groupe> gs = panier.groupes;
+        for (int i = 0; i < gs.size(); i++) {
+            Panier.Groupe g = gs.get(i);
+            g.net = i == gs.size() - 1 ? MoteurPrix.arrondir(reste) : brut <= 0 ? 0 : MoteurPrix.arrondir(g.brut * net / brut);
+            reste -= g.net;
+            double resteLot = g.net;
+            for (int j = 0; j < g.lots.size(); j++) {
+                Panier.Lot l = g.lots.get(j);
+                l.net = j == g.lots.size() - 1 ? MoteurPrix.arrondir(resteLot) : MoteurPrix.arrondir(g.net * l.quantite / g.quantite);
+                resteLot -= l.net;
+            }
+        }
+    }
+
+    /** Compteur, classement, rachat, journal et évènements d'une vente payée. */
+    private void noter(Player p, Panier panier, String canal) {
+        Reglages r = plugin.reglages();
+        UUID uuid = p.getUniqueId();
+        long maintenant = System.currentTimeMillis();
+        long jour = plugin.totaux().aujourdhui();
+        boolean classement = r.classementCanaux.contains(canal);
+        boolean rachat = r.rachatCanaux.contains(canal);
+        boolean evenement = SHShopVenteEvent.getHandlerList().getRegisteredListeners().length > 0;
+        int ventes = 0;
+        for (Panier.Groupe g : panier.groupes) {
+            Article a = g.article;
+            if (g.net > 0) {
+                ventes++;
+            }
+            if (classement) {
+                plugin.classement().ajouter(a.cle, a.materiau, g.quantite, g.net);
+            }
+            for (Panier.Lot l : g.lots) {
+                if (rachat) {
+                    plugin.rachats().ajouter(uuid, l.modele, l.quantite, l.net);
+                }
+                if (evenement) {
+                    Bukkit.getPluginManager().callEvent(new SHShopVenteEvent(p, a.cle, l.modele.asOne(), l.quantite, l.net, canal));
+                }
+            }
+            plugin.journal().noter(new Journal.Mouvement(maintenant, jour, uuid, p.getName(), Journal.Type.VENTE, canal, a.cle,
+                    a.materiau.name(), (int) Math.min(Integer.MAX_VALUE, g.quantite), g.net, g.brut, true));
+        }
+        plugin.compteur().ajouter(uuid, ventes);
+    }
+}
