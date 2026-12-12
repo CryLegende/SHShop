@@ -19,7 +19,6 @@ import org.bukkit.inventory.PlayerInventory;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.atomic.LongAdder;
 
 /**
  * Toutes les ventes de la boutique passent ici : lecture de l'inventaire en un passage (regroupement par article), prix,
@@ -39,10 +38,10 @@ public final class Ventes {
         }
     }
 
-    // coût de /vendre tout (lecture + vente), argent compris et à part, en nanosecondes
-    public final LongAdder toutNombre = new LongAdder();
-    public final LongAdder toutNanos = new LongAdder();
-    public final LongAdder toutArgentNanos = new LongAdder();
+    // coût des 64 derniers /vendre tout (lecture + vente, paiement compris) et de leur paiement, en nanosecondes
+    private final long[] couts = new long[64];
+    private final long[] coutsArgent = new long[64];
+    private long nombreCouts;
 
     private final SHShop plugin;
 
@@ -80,6 +79,26 @@ public final class Ventes {
             reste -= n;
         }
         return panier;
+    }
+
+    /** Note le coût d'un /vendre tout (total et part du paiement, en ns). */
+    public synchronized void mesurer(long total, long argent) {
+        int i = (int) (nombreCouts++ % couts.length);
+        couts[i] = total;
+        coutsArgent[i] = argent;
+    }
+
+    /** {médiane du total, médiane du paiement, nombre de mesures} des 64 derniers /vendre tout, en ns ; null sans mesure. */
+    public synchronized long[] medianes() {
+        int n = (int) Math.min(nombreCouts, couts.length);
+        if (n == 0) {
+            return null;
+        }
+        long[] t = java.util.Arrays.copyOf(couts, n);
+        long[] a = java.util.Arrays.copyOf(coutsArgent, n);
+        java.util.Arrays.sort(t);
+        java.util.Arrays.sort(a);
+        return new long[]{t[n / 2], a[n / 2], nombreCouts};
     }
 
     /** Un objet reconnu par son seul matériau mais marqué par un plugin (sélecteur de pages...) ne se vend jamais. */

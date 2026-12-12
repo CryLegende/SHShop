@@ -167,8 +167,9 @@ admin:
     canal: "&8• &e{canal} &7: vendu &a{vente-quantite} &7objets pour &a{vente-montant}&7, acheté &b{achat-quantite} &7pour &b{achat-montant} &8({joueurs} joueurs)"
     # {rang} {objet} {quantite} {montant}
     article: "&8  {rang}. &f{objet} &7: &e{quantite} &7vendus, &e{montant}"
-    # {tout} (µs moyens d'un /vendre tout), {nombre}, {prix} (ns moyens d'un prix)
-    couts: "&8• &7Coût moyen : &e{tout} µs &7par /vendre tout ({nombre}), &e{prix} ns &7par prix"
+    # {tout} (médiane des 64 derniers /vendre tout, paiement compris, en µs), {argent} (dont le paiement), {nombre} (depuis le
+    # démarrage), {prix} (ns moyens d'un prix demandé par un autre plugin)
+    couts: "&8• &7Coût : &e{tout} µs &7par /vendre tout (médiane, dont &e{argent} µs &7de paiement ; {nombre} depuis le démarrage), &e{prix} ns &7par prix"
   marche:
     coupe: "{prefixe}Le cours du marché est &ccoupé &7(marche.actif)."
     # {nombre}

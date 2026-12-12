@@ -264,11 +264,12 @@ final class Commandes implements TabExecutor {
     }
 
     private void couts(CommandSender s) {
-        long n = plugin.ventes().toutNombre.sum();
+        long[] m = plugin.ventes().medianes();
         long np = plugin.api().prixNombre.sum();
-        String tout = n == 0 ? "-" : Montants.nombre(Math.round(plugin.ventes().toutNanos.sum() / (double) n / 10.0) / 100.0);
+        String tout = m == null ? "-" : Montants.nombre(Math.round(m[0] / 10.0) / 100.0);
+        String argent = m == null ? "-" : Montants.nombre(Math.round(m[1] / 10.0) / 100.0);
         String prix = np == 0 ? "-" : String.valueOf(Math.round(plugin.api().prixNanos.sum() / (double) np));
-        t().envoyer(s, "admin.stats.couts", "tout", tout, "nombre", String.valueOf(n), "prix", prix);
+        t().envoyer(s, "admin.stats.couts", "tout", tout, "argent", argent, "nombre", m == null ? "0" : String.valueOf(m[2]), "prix", prix);
     }
 
     private String nomArticle(String cle) {

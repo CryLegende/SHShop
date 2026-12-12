@@ -128,9 +128,7 @@ public final class Actions {
         Ventes.Bilan b = ventes.vendreInventaire(p, etat, panier, "vendre");
         long duree = System.nanoTime() - t0;
         if (b.ok()) {
-            ventes.toutNombre.increment();
-            ventes.toutNanos.add(duree);
-            ventes.toutArgentNanos.add(b.nanosArgent());
+            ventes.mesurer(duree, b.nanosArgent());
         }
         conclure(p, b, "vente.tout", null, true);
     }

@@ -123,6 +123,15 @@ public final class Menus implements Listener {
         m.clic(slot, e.getClick());
     }
 
+    /** Un clic dans un menu de la boutique reste annulé, quoi qu'en disent les autres plugins (le dépôt a ses propres règles). */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void verrou(InventoryClickEvent e) {
+        MenuShop m = menu(e.getView());
+        if (m != null && !(m instanceof MenuDepot)) {
+            e.setCancelled(true);
+        }
+    }
+
     /** Shift + clic dans son inventaire avec le menu de dépôt ouvert : après les autres plugins, qui protègent certains objets. */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void depot(InventoryClickEvent e) {
