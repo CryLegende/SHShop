@@ -94,7 +94,14 @@ public final class Achats {
         if (place(p, proto) < quantite) {
             return new Resultat(Statut.PAS_DE_PLACE, quantite, total);
         }
-        if (!eco.prelever(p, total)) {
+        boolean preleve;
+        try {
+            preleve = eco.prelever(p, total);
+        } catch (RuntimeException e) {
+            plugin.getLogger().log(Level.SEVERE, "Prélèvement de l'achat de " + p.getName() + " en erreur", e);
+            preleve = false;
+        }
+        if (!preleve) {
             return new Resultat(Statut.ERREUR, quantite, total);
         }
         try {

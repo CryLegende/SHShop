@@ -206,12 +206,22 @@ final class MenuRachat extends MenuShop {
             rafraichir();
             return;
         }
-        if (!plugin.economie().a(joueur, pris.cout())) {
+        boolean assez;
+        boolean preleve;
+        try {
+            assez = plugin.economie().a(joueur, pris.cout());
+            preleve = assez && plugin.economie().prelever(joueur, pris.cout());
+        } catch (RuntimeException e) {
+            plugin.getLogger().log(Level.SEVERE, "Paiement du rachat de " + joueur.getName() + " en erreur", e);
+            assez = true;
+            preleve = false;
+        }
+        if (!assez) {
             plugin.rachats().rendre(joueur.getUniqueId(), pris);
             refus("rachat.pas-assez-argent", "montant", Montants.nombre(pris.cout()));
             return;
         }
-        if (!plugin.economie().prelever(joueur, pris.cout())) {
+        if (!preleve) {
             plugin.rachats().rendre(joueur.getUniqueId(), pris);
             refus("rachat.erreur");
             return;

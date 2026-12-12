@@ -169,9 +169,21 @@ public final class Ventes {
         TotauxJour.Application app = plugin.totaux().appliquer(uuid, brut, bareme);
         double net = app.net();
         repartir(panier, brut, net);
-        retirer.run();
+        try {
+            retirer.run();
+        } catch (RuntimeException e) {
+            remettre.run();
+            plugin.totaux().annuler(uuid, brut, net);
+            throw e;
+        }
         long t0 = System.nanoTime();
-        boolean paye = eco.verser(p, net);
+        boolean paye;
+        try {
+            paye = eco.verser(p, net);
+        } catch (RuntimeException e) {
+            plugin.getLogger().log(java.util.logging.Level.SEVERE, "Paiement de la vente de " + p.getName() + " en erreur", e);
+            paye = false;
+        }
         long argent = System.nanoTime() - t0;
         if (!paye) {
             remettre.run();
