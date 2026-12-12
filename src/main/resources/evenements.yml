@@ -1,5 +1,6 @@
-# Évènements de prix : un pourcentage sur le prix d'achat et de vente de leurs cibles, pendant leurs dates, ou quand
-# le staff (ou un autre plugin, par commande) les lance : /shshop evenement start <id> [durée] et stop <id>.
+# Évènements de prix : un pourcentage sur le prix d'achat et de vente de leurs cibles, pendant leurs dates (qui peuvent
+# revenir tous les N jours), ou quand le staff (ou un autre plugin, par commande) les lance :
+# /shshop evenement start <id> [durée] et stop <id>. /shshop evenement list montre l'état et la prochaine date.
 # Plusieurs évènements actifs sur le même article se multiplient. Un évènement sans dates ne s'active qu'à la main.
 #
 #   <id>:
@@ -13,6 +14,12 @@
 #     vente: 20                       # % sur le prix de vente (20 = rapporte 20 % de plus)
 #     debut: '2026-12-24 18:00'       # facultatif, au fuseau de config.yml
 #     fin: '2026-12-26 23:59'         # facultatif
+#     repetition: 0                   # jours : la période debut → fin revient tous les N jours, aux mêmes heures
+#                                     # (7 = chaque semaine). Demande un début et une fin. 0 ou absent = une seule fois.
+#     commandes-debut: []             # lancées par la console quand il commence (dates, répétition ou /shshop evenement
+#     commandes-fin: []               # start), et quand il finit. {nom}, {achat}, {vente}, {fin} (« 21/12 00:00 »)
+#
+# « stop » sur un évènement qui revient arrête seulement sa période en cours (ou la prochaine) : la suivante a lieu.
 evenements:
   week-end-fermier:
     nom: "&dWeek-end des fermiers"
@@ -26,3 +33,6 @@ evenements:
     vente: 20
     debut: ""
     fin: ""
+    repetition: 0
+    commandes-debut: []
+    commandes-fin: []

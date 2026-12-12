@@ -4,8 +4,10 @@ import org.Cry_Legende.sHShop.catalogue.Article;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -21,16 +23,28 @@ import java.util.function.Function;
 
 /**
  * Évènements de prix (evenements.yml) : un pourcentage sur l'achat et la vente de leurs cibles (catégories, articles,
- * matériaux, tags d'objets) pendant leurs dates, ou quand le staff (ou un autre plugin, par commande) les lance à la main.
- * Les lancements et arrêts à la main sont gardés à part (données) et survivent au redémarrage.
+ * matériaux, tags d'objets) pendant leurs dates, qui peuvent revenir tous les N jours, ou quand le staff (ou un autre
+ * plugin, par commande) les lance à la main. Les lancements et arrêts à la main sont gardés à part (données) et
+ * survivent au redémarrage.
  */
 public final class Evenements {
 
     public static final DateTimeFormatter FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private static final long JOUR = 86_400_000L;
 
-    /** Un évènement : multiplicateurs (1 = sans effet) et dates en ms (début MIN / fin MAX quand absentes). */
+    /**
+     * Un évènement : multiplicateurs (1 = sans effet), dates en ms (début MIN / fin MAX quand absentes), répétition en
+     * jours (0 = une seule fois, les dates suivantes se calculent à la même heure locale du fuseau), commandes lancées
+     * par la console quand il commence et quand il finit.
+     */
     public record EvenementPrix(String id, String nom, Set<String> categories, Set<String> articles, Set<Material> materiaux,
-                                double achat, double vente, long debut, long fin, boolean date) {
+                                double achat, double vente, long debut, long fin, boolean date, int repetition, ZoneId fuseau,
+                                List<String> commandesDebut, List<String> commandesFin) {
+
+        public EvenementPrix(String id, String nom, Set<String> categories, Set<String> articles, Set<Material> materiaux,
+                             double achat, double vente, long debut, long fin, boolean date) {
+            this(id, nom, categories, articles, materiaux, achat, vente, debut, fin, date, 0, ZoneOffset.UTC, List.of(), List.of());
+        }
 
         public boolean cible(Article a) {
             return categories.contains(a.categorie) || articles.contains(a.cle) || materiaux.contains(a.materiau);
@@ -95,9 +109,20 @@ public final class Evenements {
                 long debut = date(e.getString("debut", ""), fuseau, ou + " debut", avertir);
                 long fin = date(e.getString("fin", ""), fuseau, ou + " fin", avertir);
                 boolean dates = debut != Long.MIN_VALUE || fin != Long.MIN_VALUE;
+                int repetition = Math.max(0, e.getInt("repetition", 0));
+                if (repetition > 0) {
+                    if (debut == Long.MIN_VALUE || fin == Long.MIN_VALUE || fin <= debut) {
+                        avertir.accept(ou + " : « repetition » demande un début et une fin (fin après le début), ignorée");
+                        repetition = 0;
+                    } else if (fin - debut > repetition * JOUR) {
+                        avertir.accept(ou + " : la période dure plus que « repetition » (" + repetition + " jours), ignorée");
+                        repetition = 0;
+                    }
+                }
                 out.add(new EvenementPrix(id, e.getString("nom", id), Set.copyOf(categories), Set.copyOf(articles), Set.copyOf(materiaux),
                         Math.max(0, 1 + e.getDouble("achat", 0) / 100.0), Math.max(0, 1 + e.getDouble("vente", 0) / 100.0),
-                        debut == Long.MIN_VALUE ? Long.MIN_VALUE : debut, fin == Long.MIN_VALUE ? Long.MAX_VALUE : fin, dates));
+                        debut == Long.MIN_VALUE ? Long.MIN_VALUE : debut, fin == Long.MIN_VALUE ? Long.MAX_VALUE : fin, dates,
+                        repetition, fuseau, commandes(e.getStringList("commandes-debut")), commandes(e.getStringList("commandes-fin"))));
             }
         }
         return new Evenements(out);
@@ -109,6 +134,21 @@ public final class Evenements {
             out.add(s.strip().toLowerCase(Locale.ROOT));
         }
         return out;
+    }
+
+    /** Commandes sans « / » de tête, lignes vides retirées. */
+    private static List<String> commandes(List<String> l) {
+        List<String> out = new ArrayList<>();
+        for (String c : l) {
+            String s = c == null ? "" : c.strip();
+            while (s.startsWith("/")) {
+                s = s.substring(1);
+            }
+            if (!s.isEmpty()) {
+                out.add(s);
+            }
+        }
+        return List.copyOf(out);
     }
 
     private static long date(String texte, ZoneId fuseau, String ou, Consumer<String> avertir) {
@@ -131,13 +171,45 @@ public final class Evenements {
         return id == null ? null : parId.get(id.toLowerCase(Locale.ROOT));
     }
 
+    /**
+     * Période datée en cours ou à venir ({début, fin} en ms) : la seule pour un évènement sans répétition, sinon celle
+     * qui contient {@code maintenant} ou la suivante. Null s'il n'a pas de dates ou si elles sont passées.
+     */
+    public static long[] fenetre(EvenementPrix e, long maintenant) {
+        if (!e.date()) {
+            return null;
+        }
+        if (e.repetition() <= 0) {
+            return e.fin() > maintenant ? new long[]{e.debut(), e.fin()} : null;
+        }
+        LocalDateTime d0 = LocalDateTime.ofInstant(Instant.ofEpochMilli(e.debut()), e.fuseau());
+        LocalDateTime f0 = LocalDateTime.ofInstant(Instant.ofEpochMilli(e.fin()), e.fuseau());
+        long periode = e.repetition() * JOUR;
+        long k = Math.max(0, Math.floorDiv(maintenant - e.debut(), periode) - 1);
+        for (long i = k; i < k + 4; i++) {
+            long jours = i * e.repetition();
+            long fin = f0.plusDays(jours).atZone(e.fuseau()).toInstant().toEpochMilli();
+            if (fin > maintenant) {
+                return new long[]{d0.plusDays(jours).atZone(e.fuseau()).toInstant().toEpochMilli(), fin};
+            }
+        }
+        return null;
+    }
+
+    /** Fin de la période datée qui contient {@code maintenant}, ou 0 si l'évènement n'est pas dans ses dates. */
+    public static long finEnCours(EvenementPrix e, long maintenant) {
+        long[] f = fenetre(e, maintenant);
+        return f != null && maintenant >= f[0] && f[1] != Long.MAX_VALUE ? f[1] : 0;
+    }
+
     /** Actif maintenant : un forçage en cours décide, sinon ses dates. */
     public static boolean actif(EvenementPrix e, Map<String, Forcage> forcages, long maintenant) {
         Forcage f = forcages.get(e.id());
         if (f != null && (f.jusqua() == 0 || maintenant < f.jusqua())) {
             return f.marche();
         }
-        return e.date() && maintenant >= e.debut() && maintenant < e.fin();
+        long[] p = fenetre(e, maintenant);
+        return p != null && maintenant >= p[0] && maintenant < p[1];
     }
 
     /** Les évènements actifs maintenant. */
@@ -151,16 +223,17 @@ public final class Evenements {
         return out;
     }
 
-    /** Prochain instant où un évènement commence ou finit (dates ou forçages), ou Long.MAX_VALUE. */
+    /** Prochain instant où un évènement commence ou finit (dates, répétitions ou forçages), ou Long.MAX_VALUE. */
     public long prochainChangement(Map<String, Forcage> forcages, long maintenant) {
         long p = Long.MAX_VALUE;
         for (EvenementPrix e : liste) {
-            if (e.date()) {
-                if (e.debut() > maintenant) {
-                    p = Math.min(p, e.debut());
+            long[] f = fenetre(e, maintenant);
+            if (f != null) {
+                if (f[0] > maintenant) {
+                    p = Math.min(p, f[0]);
                 }
-                if (e.fin() > maintenant) {
-                    p = Math.min(p, e.fin());
+                if (f[1] > maintenant) {
+                    p = Math.min(p, f[1]);
                 }
             }
         }

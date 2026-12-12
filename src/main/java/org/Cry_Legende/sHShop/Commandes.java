@@ -388,8 +388,11 @@ final class Commandes implements TabExecutor {
                 for (Evenements.EvenementPrix e : ev.liste()) {
                     boolean actif = Evenements.actif(e, f, maintenant);
                     Evenements.Forcage fo = f.get(e.id());
-                    long fin = fo != null && fo.marche() && fo.jusqua() > 0 ? fo.jusqua() : e.date() && e.fin() != Long.MAX_VALUE ? e.fin() : 0;
-                    String etat = !actif ? t().texte("admin.evenement.inactif") : fin > 0
+                    long fin = fo != null && fo.marche() && fo.jusqua() > 0 ? fo.jusqua() : Evenements.finEnCours(e, maintenant);
+                    long[] periode = actif ? null : Evenements.fenetre(e, maintenant);
+                    String etat = !actif ? periode != null && periode[0] > maintenant
+                            ? t().texte("admin.evenement.prochain", "debut", DATE.format(Instant.ofEpochMilli(periode[0]).atZone(r.fuseau)))
+                            : t().texte("admin.evenement.inactif") : fin > 0
                             ? t().texte("admin.evenement.actif-jusqua", "jusqua", DATE.format(Instant.ofEpochMilli(fin).atZone(r.fuseau)))
                             : t().texte("admin.evenement.actif");
                     t().envoyer(s, "admin.evenement.ligne", "id", e.id(), "nom", e.nom(), "etat", etat,

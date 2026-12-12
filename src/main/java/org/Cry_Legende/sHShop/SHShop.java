@@ -75,6 +75,8 @@ public final class SHShop extends JavaPlugin implements Listener {
     private volatile boolean papi;
     private Object expansion;
     private volatile long prochainEvenement = Long.MAX_VALUE;
+    /** Évènements de prix actifs au dernier calcul (null avant le premier : rien n'est lancé au démarrage). */
+    private java.util.Set<String> evenementsActifs;
 
     @Override
     public void onEnable() {
@@ -263,8 +265,65 @@ public final class SHShop extends JavaPlugin implements Listener {
         Reglages r = f.reglages();
         List<Evenements.EvenementPrix> actifs = f.evenements().actifs(forcages.etat(), maintenant);
         prochainEvenement = f.evenements().prochainChangement(forcages.etat(), maintenant);
+        transitions(f.evenements(), actifs, maintenant);
         return EtatPrix.construire(f.catalogue(), actifs, cours.indices(), r.marcheActif, r.marcheAchat, r.marcheVente,
                 r.marcheExclusCategories, r.marcheExclusArticles);
+    }
+
+    /**
+     * Lance les commandes de début des évènements qui viennent de commencer et celles de fin de ceux qui viennent de
+     * finir (dates, répétition ou commande du staff). Le premier calcul, au démarrage, ne lance rien.
+     */
+    private void transitions(Evenements ev, List<Evenements.EvenementPrix> actifs, long maintenant) {
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (Evenements.EvenementPrix e : actifs) {
+            ids.add(e.id());
+        }
+        java.util.Set<String> avant = evenementsActifs;
+        evenementsActifs = ids;
+        if (avant == null) {
+            return;
+        }
+        List<String> aLancer = new java.util.ArrayList<>();
+        for (Evenements.EvenementPrix e : actifs) {
+            if (!avant.contains(e.id())) {
+                aLancer.addAll(remplir(e.commandesDebut(), e, maintenant));
+            }
+        }
+        for (String id : avant) {
+            Evenements.EvenementPrix e = ev.evenement(id);
+            if (e != null && !ids.contains(id)) {
+                aLancer.addAll(remplir(e.commandesFin(), e, maintenant));
+            }
+        }
+        if (!aLancer.isEmpty()) {
+            getServer().getScheduler().runTask(this, () -> {
+                for (String c : aLancer) {
+                    try {
+                        getServer().dispatchCommand(getServer().getConsoleSender(), c);
+                    } catch (Exception ex) {
+                        getLogger().warning("Évènement de prix : commande « " + c + " » en erreur (" + ex.getMessage() + ")");
+                    }
+                }
+            });
+        }
+    }
+
+    /** {nom}, {achat}, {vente} et {fin} (fin de la période en cours, « 21/12 00:00 », vide sans fin connue). */
+    private List<String> remplir(List<String> commandes, Evenements.EvenementPrix e, long maintenant) {
+        if (commandes.isEmpty()) {
+            return List.of();
+        }
+        Evenements.Forcage fo = forcages.etat().get(e.id());
+        long fin = fo != null && fo.marche() && fo.jusqua() > 0 ? fo.jusqua() : Evenements.finEnCours(e, maintenant);
+        String finTexte = fin > 0 ? java.time.format.DateTimeFormatter.ofPattern("dd/MM HH:mm")
+                .format(java.time.Instant.ofEpochMilli(fin).atZone(fichiers.reglages().fuseau)) : "";
+        List<String> out = new java.util.ArrayList<>();
+        for (String c : commandes) {
+            out.add(c.replace("{nom}", e.nom()).replace("{achat}", Evenements.EvenementPrix.pourcent(e.achat()))
+                    .replace("{vente}", Evenements.EvenementPrix.pourcent(e.vente())).replace("{fin}", finTexte));
+        }
+        return out;
     }
 
     /** Refait l'état des prix (catalogue, évènements actifs, cours) et le remplace d'un bloc. */
@@ -293,8 +352,9 @@ public final class SHShop extends JavaPlugin implements Listener {
         Evenements.Forcage f;
         if (marche) {
             f = new Evenements.Forcage(true, dureeMs > 0 ? maintenant + dureeMs : 0);
-        } else if (e.date() && e.fin() != Long.MAX_VALUE && e.fin() > maintenant) {
-            f = new Evenements.Forcage(false, e.fin());
+        } else if (Evenements.fenetre(e, maintenant) instanceof long[] p && p[1] != Long.MAX_VALUE) {
+            // arrêté jusqu'à la fin de sa période en cours (ou de la prochaine, s'il revient), la suivante aura lieu
+            f = new Evenements.Forcage(false, p[1]);
         } else if (e.date()) {
             f = new Evenements.Forcage(false, 0);
         } else {

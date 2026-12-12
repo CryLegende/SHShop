@@ -201,6 +201,8 @@ admin:
     ligne: "&8• &f{id} &7({nom}&7) : {etat} &8— achat {achat}, vente {vente}"
     actif: "&aactif"
     inactif: "&7inactif"
+    # {debut} : prochaine période datée (évènement qui revient, ou daté à venir)
+    prochain: "&7inactif, prochain le &e{debut}"
     # {jusqua}
     actif-jusqua: "&aactif jusqu'au {jusqua}"
     # {id} {nom} {jusqua}
