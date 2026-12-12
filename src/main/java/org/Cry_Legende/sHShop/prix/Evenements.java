@@ -1,0 +1,185 @@
+package org.Cry_Legende.sHShop.prix;
+
+import org.Cry_Legende.sHShop.catalogue.Article;
+import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
+
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
+import java.util.function.Function;
+
+/**
+ * Évènements de prix (evenements.yml) : un pourcentage sur l'achat et la vente de leurs cibles (catégories, articles,
+ * matériaux, tags d'objets) pendant leurs dates, ou quand le staff (ou un autre plugin, par commande) les lance à la main.
+ * Les lancements et arrêts à la main sont gardés à part (données) et survivent au redémarrage.
+ */
+public final class Evenements {
+
+    public static final DateTimeFormatter FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
+    /** Un évènement : multiplicateurs (1 = sans effet) et dates en ms (début MIN / fin MAX quand absentes). */
+    public record EvenementPrix(String id, String nom, Set<String> categories, Set<String> articles, Set<Material> materiaux,
+                                double achat, double vente, long debut, long fin, boolean date) {
+
+        public boolean cible(Article a) {
+            return categories.contains(a.categorie) || articles.contains(a.cle) || materiaux.contains(a.materiau);
+        }
+
+        /** Pourcentage affiché (« +20 % »), d'un multiplicateur. */
+        public static String pourcent(double multiplicateur) {
+            long p = Math.round((multiplicateur - 1) * 100);
+            return (p > 0 ? "+" : "") + p + " %";
+        }
+    }
+
+    /** Lancé (marche = vrai) ou arrêté à la main, jusqu'à « jusqua » en ms (0 = sans fin). */
+    public record Forcage(boolean marche, long jusqua) {
+    }
+
+    private final List<EvenementPrix> liste;
+    private final Map<String, EvenementPrix> parId;
+
+    public Evenements(List<EvenementPrix> liste) {
+        this.liste = List.copyOf(liste);
+        Map<String, EvenementPrix> m = new LinkedHashMap<>();
+        for (EvenementPrix e : liste) {
+            m.put(e.id(), e);
+        }
+        this.parId = Map.copyOf(m);
+    }
+
+    /**
+     * Lit la section « evenements » ; {@code tags} donne les matériaux d'un tag (« #minecraft:logs »), vide s'il est inconnu.
+     */
+    public static Evenements lire(ConfigurationSection racine, ZoneId fuseau, Function<String, Set<Material>> tags, Consumer<String> avertir) {
+        List<EvenementPrix> out = new ArrayList<>();
+        ConfigurationSection s = racine == null ? null : racine.getConfigurationSection("evenements");
+        if (s != null) {
+            for (String brut : s.getKeys(false)) {
+                ConfigurationSection e = s.getConfigurationSection(brut);
+                String ou = "evenements.yml (" + brut + ")";
+                if (e == null) {
+                    avertir.accept(ou + " : section attendue");
+                    continue;
+                }
+                String id = brut.toLowerCase(Locale.ROOT);
+                Set<String> categories = minuscules(e.getStringList("cibles.categories"));
+                Set<String> articles = minuscules(e.getStringList("cibles.articles"));
+                Set<Material> materiaux = new HashSet<>();
+                for (String nom : e.getStringList("cibles.materiaux")) {
+                    Material m = Material.matchMaterial(nom.strip());
+                    if (m == null) {
+                        avertir.accept(ou + " : objet inconnu « " + nom + " »");
+                    } else {
+                        materiaux.add(m);
+                    }
+                }
+                for (String tag : e.getStringList("cibles.tags")) {
+                    Set<Material> t = tags.apply(tag.strip());
+                    if (t.isEmpty()) {
+                        avertir.accept(ou + " : tag d'objets inconnu ou vide « " + tag + " »");
+                    }
+                    materiaux.addAll(t);
+                }
+                long debut = date(e.getString("debut", ""), fuseau, ou + " debut", avertir);
+                long fin = date(e.getString("fin", ""), fuseau, ou + " fin", avertir);
+                boolean dates = debut != Long.MIN_VALUE || fin != Long.MIN_VALUE;
+                out.add(new EvenementPrix(id, e.getString("nom", id), Set.copyOf(categories), Set.copyOf(articles), Set.copyOf(materiaux),
+                        Math.max(0, 1 + e.getDouble("achat", 0) / 100.0), Math.max(0, 1 + e.getDouble("vente", 0) / 100.0),
+                        debut == Long.MIN_VALUE ? Long.MIN_VALUE : debut, fin == Long.MIN_VALUE ? Long.MAX_VALUE : fin, dates));
+            }
+        }
+        return new Evenements(out);
+    }
+
+    private static Set<String> minuscules(List<String> l) {
+        Set<String> out = new HashSet<>();
+        for (String s : l) {
+            out.add(s.strip().toLowerCase(Locale.ROOT));
+        }
+        return out;
+    }
+
+    private static long date(String texte, ZoneId fuseau, String ou, Consumer<String> avertir) {
+        if (texte == null || texte.isBlank()) {
+            return Long.MIN_VALUE;
+        }
+        try {
+            return LocalDateTime.parse(texte.strip(), FORMAT).atZone(fuseau).toInstant().toEpochMilli();
+        } catch (DateTimeParseException e) {
+            avertir.accept(ou + " : date illisible « " + texte + " » (format 2026-12-24 18:00), ignorée");
+            return Long.MIN_VALUE;
+        }
+    }
+
+    public List<EvenementPrix> liste() {
+        return liste;
+    }
+
+    public EvenementPrix evenement(String id) {
+        return id == null ? null : parId.get(id.toLowerCase(Locale.ROOT));
+    }
+
+    /** Actif maintenant : un forçage en cours décide, sinon ses dates. */
+    public static boolean actif(EvenementPrix e, Map<String, Forcage> forcages, long maintenant) {
+        Forcage f = forcages.get(e.id());
+        if (f != null && (f.jusqua() == 0 || maintenant < f.jusqua())) {
+            return f.marche();
+        }
+        return e.date() && maintenant >= e.debut() && maintenant < e.fin();
+    }
+
+    /** Les évènements actifs maintenant. */
+    public List<EvenementPrix> actifs(Map<String, Forcage> forcages, long maintenant) {
+        List<EvenementPrix> out = new ArrayList<>();
+        for (EvenementPrix e : liste) {
+            if (actif(e, forcages, maintenant)) {
+                out.add(e);
+            }
+        }
+        return out;
+    }
+
+    /** Prochain instant où un évènement commence ou finit (dates ou forçages), ou Long.MAX_VALUE. */
+    public long prochainChangement(Map<String, Forcage> forcages, long maintenant) {
+        long p = Long.MAX_VALUE;
+        for (EvenementPrix e : liste) {
+            if (e.date()) {
+                if (e.debut() > maintenant) {
+                    p = Math.min(p, e.debut());
+                }
+                if (e.fin() > maintenant) {
+                    p = Math.min(p, e.fin());
+                }
+            }
+        }
+        for (Forcage f : forcages.values()) {
+            if (f.jusqua() > maintenant) {
+                p = Math.min(p, f.jusqua());
+            }
+        }
+        return p;
+    }
+
+    /** Forçages à garder : retire ceux qui sont finis ou dont l'évènement n'existe plus. */
+    public Map<String, Forcage> nettoyer(Map<String, Forcage> forcages, long maintenant) {
+        Map<String, Forcage> out = new ConcurrentHashMap<>();
+        forcages.forEach((id, f) -> {
+            if (parId.containsKey(id) && (f.jusqua() == 0 || f.jusqua() > maintenant)) {
+                out.put(id, f);
+            }
+        });
+        return out;
+    }
+}

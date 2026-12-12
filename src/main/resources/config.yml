@@ -1,0 +1,325 @@
+# ======================================================================== #
+# SHShop : la boutique du serveur.
+#
+# Menus d'achat et de vente (/shop), ventes rapides (/vendre), menu de dépôt (/vendre seul), rachat des ventes
+# récentes (/rachat), classement des objets les plus vendus, cours du marché, évènements de prix et barème des
+# ventes. Un seul calcul des prix sert aux menus, à /vendre et aux autres plugins (API) :
+#   prix d'une unité = prix de base × modificateur de permission × évènements actifs × cours du marché
+#   à la vente, le barème du joueur s'applique ensuite sur ce qu'il a vendu dans la journée.
+#
+# Fichiers :
+#   config.yml       ce fichier : réglages
+#   messages.yml     textes du chat et lignes ajoutées aux descriptions
+#   menu.yml         menu principal, boutons communs, menus de quantité, piles, dépôt, rachat, recherche, et les
+#                    lignes ajoutées sous chaque article
+#   categories/      une catégorie par fichier, l'id est le nom du fichier (/shop <id>) ; format en tête de chaque
+#                    fichier d'exemple
+#   evenements.yml   évènements de prix
+#   donnees/         compteur de ventes, classement, rachats, cours du marché, évènements lancés à la main (écrits par
+#                    le plugin, ne pas modifier)
+#   reprise/         fichiers repris une seule fois au démarrage puis renommés en .importe : ventes.yml (compteur,
+#                    « joueurs: <uuid>: <n> »), top.yml (classement, « <MATERIAU>: {quantite: n, montant: m} »),
+#                    marche.csv (cours du marché, « jour;materiau;joueurs_distincts;quantite;montant »)
+#   assets/          noms français et anglais des objets, refaits par le plugin à chaque version du jeu (ne pas modifier)
+#
+# Commandes :
+#   /shop [catégorie] [page]          (/boutique, /shops) menu principal, ou une catégorie
+#   /vendre                           (/sell) menu de dépôt : déposez vos objets, leur prix s'affiche, fermez pour vendre
+#   /vendre tout                      (all, a) vend tout ce qui se vend dans l'inventaire porté
+#   /vendre pages                     (allpages) vend l'inventaire porté puis chacune des autres pages d'inventaire
+#   /vendre main [quantité]           (hand, h) vend l'objet en main (toute la pile, ou la quantité donnée)
+#   /vendre maintout                  (handall, ha) vend tous les objets du même article que celui en main
+#   /rachat [joueur]                  (/buyback) rachète vos ventes récentes ; staff : voir celles d'un joueur
+#   /shshop reload                    relit tous les fichiers ; un fichier illisible ne change rien et le message le
+#                                     nomme ; la section base-de-donnees demande un redémarrage
+#   /shshop journal <joueur> [jours]  dernières transactions d'un joueur dans la boutique
+#   /shshop stats [jours]             ventes et achats de tout le serveur par canal, articles les plus vendus, coût
+#                                     moyen d'un /vendre tout et d'un prix
+#   /shshop marche [article]          cours du marché : les plus forts écarts, ou le détail d'un article
+#   /shshop prix <matériau|main>      prix d'un objet pour vous et le détail du calcul
+#   /shshop evenement list            évènements de prix et leur état
+#   /shshop evenement start <id> [durée]   lance un évènement (durée : 30m, 2h, 1j ; sans durée, jusqu'à stop)
+#   /shshop evenement stop <id>       arrête un évènement (un évènement daté reste arrêté jusqu'à sa date de fin)
+#   /shshop top                       classement des objets les plus vendus, valeurs exactes
+#   /shshop marche, prix, evenement, top et reload marchent aussi depuis la console.
+#
+# Permissions :
+#   shshop.use               /shop (tous par défaut)
+#   shshop.vendre            menu de dépôt (tous)
+#   shshop.vendre.tout       /vendre tout (tous)
+#   shshop.vendre.pages      /vendre pages (tous)
+#   shshop.vendre.main       /vendre main (op par défaut : à donner aux grades)
+#   shshop.vendre.maintout   /vendre maintout (op par défaut : à donner aux grades)
+#   shshop.acheter.piles     bouton « Acheter plus » (achat par piles) des menus d'achat (tous)
+#   shshop.rachat            /rachat (tous)
+#   shshop.admin             toute l'administration (op), parent de shshop.admin.reload, .journal, .stats,
+#                            .marche, .prix, .evenement, .top et .rachat (voir le rachat d'un joueur)
+#   Une catégorie ou un article peut demander sa propre permission (clé permission de son fichier).
+#
+# Placeholders (PlaceholderAPI, et dans tous les menus de la boutique même sans lui) :
+#   %shshop_prix_vente_<MATERIAU>%   %shshop_prix_achat_<MATERIAU>%   prix d'une unité pour le joueur (vide si
+#                                    l'objet ne se vend / ne s'achète pas)
+#   %shshop_cours_<MATERIAU>%        cours du marché de l'objet (« +6 % »)
+#   %shshop_ventes%                  nombre de ventes du joueur (une vente payée = un article vendu dans une opération)
+#   %shshop_ventes_jour%             ce que le joueur a gagné en vendant aujourd'hui (tous canaux)
+#   %shshop_evenement%               nom de l'évènement de prix en cours (vide sinon)
+#   %shshop_top_<n>%                 ligne n du classement, mise en forme par classement.format
+#   %shshop_top_<n>_nom%  %shshop_top_<n>_quantite%  %shshop_top_<n>_montant%
+#
+# API (org.Cry_Legende.sHShop.api.SHShopAPI, par le ServicesManager ou SHShopAPI.get()) :
+#   prixVente(joueur, objet) / prixAchat(joueur, objet) : prix d'une unité pour ce joueur, -1 si l'objet ne se vend
+#     ou ne s'achète pas (joueur null ou hors ligne : sans modificateur de permission). Sûr depuis tout fil.
+#   declarerVente(joueur, objet, quantité, montant brut, canal) : une vente payée par un autre plugin (bâton de
+#     vente, coffres) ; applique le barème, compte la vente et renvoie le montant à verser.
+#   Évènements Bukkit SHShopVenteEvent et SHShopAchatEvent après chaque transaction de la boutique.
+# ======================================================================== #
+
+# Base MariaDB : totaux par jour, par joueur et par article (barème, cours du marché, statistiques) et journal détaillé
+# des transactions. Toute cette section demande un redémarrage. Sans base joignable, la boutique marche quand même :
+# les écritures attendent en mémoire et repartent dès que la base répond.
+base-de-donnees:
+  # Faux : aucune base (tests) ; le cours du marché ne bouge plus et /shshop journal, stats et marche sont vides
+  actif: true
+  hote: localhost
+  port: 3306
+  base: Opale
+  utilisateur: Serveur
+  mot-de-passe: CHANGE_ME
+  # Connexions gardées ouvertes (une sert à l'écriture, l'autre aux commandes du staff)
+  connexions: 2
+  # Début du nom des tables (lettres, chiffres et _)
+  prefixe: shshop_
+  # Délai entre deux écritures en base, en secondes : les transactions attendent en mémoire et partent ensemble
+  ecriture-secondes: 5
+  # Jours gardés des totaux par jour (barème, marché, statistiques ; 31 au moins)
+  retention-jours: 90
+  # Jours gardés du journal détaillé des transactions
+  retention-journal-jours: 30
+
+# Fuseau des jours (minuit = nouveau jour pour le barème et les totaux) et des dates de evenements.yml
+fuseau: Europe/Paris
+
+# La boutique est fermée dans ces modes de jeu et ces mondes (menus, /vendre, rachat)
+restrictions:
+  modes-interdits:
+    - SPECTATOR
+  mondes-interdits: []
+
+# Comment un objet de l'inventaire est reconnu comme un article, si l'article ne dit rien (clé comparer) :
+#   complet  : même objet et rien de plus (un objet renommé, décrit, enchanté, usé ou marqué par un plugin ne se vend pas)
+#   materiau : même matériau, quoi qu'il porte
+comparaison: complet
+
+clics:
+  # Délai minimal entre deux actions d'un joueur dans les menus de la boutique, en millisecondes (double clic)
+  intervalle-ms: 150
+
+achat:
+  # Quantité la plus grande qu'un joueur peut écrire dans « Quantité précise »
+  quantite-precise-maximum: 2304
+  # Quantité la plus grande achetée par « Remplir l'inventaire »
+  remplir-maximum: 2304
+
+vente:
+  # /vendre tout, pages et maintout : laisser l'armure portée
+  exclure-armure: true
+  # /vendre tout, pages et maintout : laisser l'objet de la main secondaire
+  exclure-main-secondaire: false
+  # Vrai : un article ne se vend jamais plus cher qu'il ne s'achète au même joueur (évènement ou cours mal réglé)
+  jamais-au-dessus-de-l-achat: true
+  # Délai minimal entre deux /vendre pages d'un même joueur, en ticks (20 = 1 s)
+  pages-attente-ticks: 40
+
+# Sons : clé du jeu (minecraft:ui.button.click) ou ancien nom (UI_BUTTON_CLICK), volume et hauteur ; son "" = aucun
+sons:
+  # Ouverture du menu principal
+  menu-principal:
+    son: "minecraft:ui.button.click"
+    volume: 1.0
+    hauteur: 1.0
+  # Ouverture d'une catégorie
+  ouverture-categorie:
+    son: "minecraft:item.book.page_turn"
+    volume: 1.0
+    hauteur: 1.0
+  # Clic sur un article ou un bouton de quantité
+  clic:
+    son: "minecraft:ui.button.click"
+    volume: 1.0
+    hauteur: 1.0
+  # Page précédente ou suivante
+  changement-page:
+    son: "minecraft:item.book.page_turn"
+    volume: 1.0
+    hauteur: 1.0
+  # Vente d'un article (menus, /vendre main)
+  vente:
+    son: "minecraft:entity.experience_orb.pickup"
+    volume: 1.0
+    hauteur: 1.0
+  # Vente de tout (/vendre tout, pages, maintout, shift + clic droit, menu de dépôt)
+  vente-tout:
+    son: "minecraft:entity.experience_orb.pickup"
+    volume: 1.0
+    hauteur: 1.0
+  # Achat
+  achat:
+    son: "minecraft:entity.experience_orb.pickup"
+    volume: 1.0
+    hauteur: 1.0
+  # Refus : pas assez d'argent, pas de place, rien à vendre
+  refus:
+    son: "minecraft:entity.villager.no"
+    volume: 0.6
+    hauteur: 1.0
+  # Boutons retour et annuler
+  navigation:
+    son: "minecraft:item.book.page_turn"
+    volume: 0.8
+    hauteur: 1.0
+  # Rachat d'une vente
+  rachat:
+    son: "minecraft:entity.experience_orb.pickup"
+    volume: 0.35
+    hauteur: 1.2
+
+# Cours du marché : un indice par article, borné à 1 ± amplitude, recalculé régulièrement à partir du nombre de joueurs
+# différents qui ont vendu l'article chaque jour (pas du volume : un très gros vendeur ne pèse pas plus qu'un autre).
+# Plus de vendeurs que d'habitude (moyenne des jours récents au-dessus de celle des jours de référence) : le prix
+# baisse ; moins : il monte. Chaque recalcul ne fait qu'une partie du chemin (lissage), le cours ne saute jamais.
+marche:
+  actif: true
+  # Écart maximal du prix, en % (10 = entre -10 % et +10 %)
+  amplitude: 10
+  # Le cours s'applique au prix d'achat
+  achat: false
+  # Le cours s'applique au prix de vente
+  vente: true
+  # Un joueur compte comme vendeur d'un article un jour donné s'il en a vendu au moins autant
+  seuil-quantite: 16
+  # Jours de la moyenne récente et de la moyenne de référence (jours complets, aujourd'hui exclu)
+  jours-recents: 7
+  jours-reference: 30
+  # Écart relatif qui donne l'amplitude entière : 1.0 = 100 % de vendeurs en plus (ou en moins) que d'habitude
+  sensibilite: 1.0
+  # Part du chemin vers la cible faite à chaque recalcul (0 à 1)
+  lissage: 0.1
+  # En dessous de ce nombre moyen de vendeurs par jour (référence), l'article revient doucement à 0 %
+  minimum-reference: 2
+  # Délai entre deux recalculs, en minutes
+  recalcul-minutes: 60
+  # Hors du marché : prix fixe (un article peut aussi dire marche: false dans son fichier)
+  exclus:
+    categories: []
+    articles: []
+
+# Barème des ventes : sur le montant brut vendu par un joueur dans la journée (minuit au fuseau ci-dessus), tous canaux
+# (menus, /vendre, dépôt, et ventes déclarées par d'autres plugins), chaque tranche paie son taux. Quand il s'applique,
+# le joueur le voit dans le menu de dépôt et dans le message de vente.
+bareme:
+  actif: false
+  # a-partir-de : montant vendu dans la journée ; taux : ce que rapporte chaque SHCoin vendu au-delà, en %
+  tranches:
+    - a-partir-de: 1000000
+      taux: 85
+    - a-partir-de: 5000000
+      taux: 70
+
+# Modificateurs de prix par permission : achat et vente en % (-10 = 10 % de moins, 5 = 5 % de plus). Un joueur qui en
+# a plusieurs garde le meilleur de chaque sens. Exemple :
+#   modificateurs:
+#     - permission: shshop.bonus.vip
+#       achat: -5
+#       vente: 5
+modificateurs: []
+
+# Classement des objets les plus vendus (%shshop_top_<n>%), cumulé depuis le début
+classement:
+  # Canaux comptés : menu (menus de la boutique), vendre (/vendre tout, pages, main, maintout), depot (menu de dépôt) ;
+  # une vente déclarée par un autre plugin a son propre canal (baton, coffre...)
+  canaux:
+    - menu
+    - vendre
+    - depot
+  # Lignes du classement
+  taille: 10
+  # Ligne de %shshop_top_<n>% : {rang}, {nom} (nom français), {quantite} et {montant} (abrégés)
+  format: "&e{rang} &7• &e{nom}&7, &e{quantite} &7vendus (&e{montant} SHC&7)"
+  # Abréviations de {quantite} et {montant} : milliers, puis millions ({valeur} à un chiffre après la virgule)
+  milliers: "{valeur}k"
+  millions: "{valeur}m"
+
+# Rachat (/rachat) : les ventes récentes de chaque joueur, regroupées par objet identique, rachetables au prix touché
+rachat:
+  # Durée pendant laquelle une vente reste rachetable, en minutes ; une nouvelle vente du même objet la repousse
+  duree-minutes: 60
+  # Ventes gardées par joueur (une par objet différent) ; au-delà, la moins chère part
+  entrees-max: 45
+  # Objets jamais gardés (butin des fermes vendu en masse)
+  ignores:
+    - ROTTEN_FLESH
+    - BONE
+    - STRING
+  # Canaux dont les ventes sont rachetables : menu, vendre, depot
+  canaux:
+    - menu
+    - vendre
+    - depot
+
+depot:
+  # Vrai : fermer le menu de dépôt vend. Faux : fermer rend les objets, seul le bouton vend.
+  vendre-a-la-fermeture: true
+
+# Saisie de texte (quantité précise, recherche) : dialogue du jeu, ou chat pour les clients qui ne savent pas l'afficher
+dialogues:
+  actifs: true
+  # Version de protocole minimale du client pour un dialogue (771 = 1.21.6), lue par ViaVersion s'il est là
+  protocole-minimum: 771
+  # Aveugler le joueur pendant un dialogue (texte sur fond noir)
+  aveugler-pendant-dialogues: true
+  # Joueurs Bedrock (Geyser) : saisie par le chat
+  bedrock-par-le-chat: true
+  # Délai pour répondre dans le chat, en secondes
+  chat-delai-secondes: 30
+
+# Recherche d'articles (bouton du menu principal) : nom français, anglais ou identifiant, tolérante aux fautes
+recherche:
+  # Articles montrés au plus
+  resultats-max: 45
+  fautes:
+    # Longueur d'un mot tapé à partir de laquelle une faute est acceptée (une faute sur la première lettre compte double)
+    une-faute: 4
+    # Longueur à partir de laquelle deux fautes sont acceptées
+    deux-fautes: 8
+  # Longueur d'un mot tapé à partir de laquelle il trouve les noms qui commencent par lui
+  debut-de-mot: 2
+  # Longueur d'un mot tapé à partir de laquelle il trouve les noms qui le contiennent
+  morceau-de-mot: 3
+  # Petits mots ignorés
+  mots-ignores:
+    - le
+    - la
+    - les
+    - l
+    - un
+    - une
+    - de
+    - du
+    - des
+    - d
+    - a
+    - au
+    - aux
+    - en
+    - et
+    - the
+    - of
+    - an
+    - and
+    - o
+    - s
+    - minecraft
+  # Mots des joueurs qui ne sont dans aucun nom : à gauche ce qu'ils tapent, à droite le nom de l'objet
+  synonymes:
+    xp: "fiole d'expérience"
+    epearl: "ender pearl"

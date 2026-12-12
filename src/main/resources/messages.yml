@@ -1,0 +1,215 @@
+# Textes de SHShop. Couleurs : codes & et &#RRGGBB. Un message vide ("") n'est pas envoyé.
+# {prefixe} est remplacé par le préfixe ci-dessous. [/commande] devient une commande cliquable.
+# Montants au format français (2 500,50). {objet} = nom français de l'objet.
+
+prefixe: "&7&l« &e&lSH &8&l» &7"
+
+commun:
+  inconnue: "&8&l« &f&lSH &8&l» &fCommande inconnue, essayer autre chose."
+  joueur-seulement: "&7&l« &c&lSH &8&l» &7Cette commande est réservée aux &cjoueurs&7."
+  # {joueur}
+  joueur-inconnu: "&7&l« &c&lSH &8&l» &7Le joueur &c{joueur} &7n'est jamais venu sur ce serveur."
+  # Aucune économie (Vault) n'est encore prête
+  indisponible: "{prefixe}La boutique est &cindisponible &7pour le moment, réessayez dans un instant."
+
+boutique:
+  shop-inconnu: "{prefixe}Ce shop n'existe pas, tapez &c/shop &7pour voir la liste."
+  # {shop} {page}
+  page-inconnue: "{prefixe}Le shop &c{shop} &7n'a pas de page &c{page}&7."
+  # {shop}
+  acces-refuse: "{prefixe}Vous devez être VIP ou plus pour avoir accès au shop &b{shop} &b!"
+  article-refuse: "{prefixe}Vous n'avez pas accès à cet élément."
+  mode-interdit: "{prefixe}Le shop est &cfermé &7en mode &cspectateur&7."
+  monde-interdit: "{prefixe}Le shop est &cfermé &7dans ce monde."
+
+# {quantite} {objet} {montant}
+achat:
+  fait: "{prefixe}Vous achetez &3{quantite} x {objet}&7 pour &b{montant} SHC&7."
+  pas-assez-argent: "{prefixe}Vous avez besoin de &b{montant} SHC &bpour acheter &3{quantite} x {objet}&7."
+  pas-de-place: "{prefixe}Vous n'avez pas assez d'espace libre dans votre inventaire."
+  impossible: "{prefixe}Cet item peut être vendu mais pas acheté."
+  erreur: "{prefixe}L'achat a &céchoué&7, rien ne vous a été prélevé."
+
+vente:
+  # Vente d'une quantité d'un article (menu, /vendre main) : {quantite} {objet} {montant}
+  fait: "{prefixe}&7Vous vendez &3{quantite} x {objet} &8• &a+{montant} SHCoins &7(/money)"
+  # Tout vendre d'un article (shift + clic droit, bouton Tout vendre) : {quantite} {objet} {montant}
+  article-tout: "{prefixe}&7Vous vendez &3{quantite} x {objet} &8• &a+{montant} SHCoins &7(/money)"
+  # /vendre tout : {quantite} {montant}
+  tout: "{prefixe}&7Vous vendez &3{quantite} objets &8• &a+{montant} SHCoins &7(/money)"
+  rien: "{prefixe}Vous n'avez aucun article que vous pouvez vendre."
+  # {quantite} {objet}
+  pas-assez: "{prefixe}Vous n'avez pas &3{quantite} x {objet}&7 à vendre."
+  impossible: "{prefixe}Cet item peut être acheté mais pas vendu."
+  main-vide: "{prefixe}Vous devez tenir un objet en main afin de le vendre."
+  # {max}
+  main-quantite: "{prefixe}Quantité non valide spécifiée. Doit être compris entre 1 et {max}."
+  main-invendable: "{prefixe}Vous ne pouvez pas vendre cet article."
+  # /vendre maintout : {quantite} {objet} {montant}
+  main-tout: "{prefixe}&7Vous vendez &3{quantite} x {objet} &8• &a+{montant} SHCoins &7(/money)"
+  # /vendre pages : {quantite} objets vendus, {pages} pages parcourues (inventaire porté compris), {montant}
+  pages: "&7&l« &a&lSH &8&l» &7Vous avez vendu &a{quantite} &7objet(s) de vos &a{pages} &7page(s) pour &a{montant} SHCoins&7."
+  pages-rien: "&7&l« &e&lSH &8&l» &7Aucun objet à vendre dans vos pages d'inventaire."
+  pages-attente: "&7&l« &6&lSH &8&l» &7Patientez un instant avant de &6revendre&7."
+  erreur: "&7&l« &c&lSH &8&l» &7La vente a été &cinterrompue &7par une erreur, prévenez le staff."
+  # Barème en vigueur sur cette vente : {seuil} (montant vendu dans la journée à partir duquel il s'applique), {taux}
+  bareme: "{prefixe}Au-delà de &e{seuil} SHCoins &7vendus par jour, vos ventes rapportent &e{taux} %&7."
+  # {sous-commandes} que le joueur peut utiliser
+  usage: "{prefixe}Utilisation : &e/vendre [{sous-commandes}]&7."
+
+depot:
+  # {quantite} {montant}
+  vendu: "&7&l« &a&lSH &8&l» &7Vous vendez &a{quantite} &7objet(s) pour &a{montant} SHCoins&7."
+  # {quantite}
+  rendu: "&7&l« &e&lSH &8&l» &e{quantite} &7objet(s) ne se vendent pas et vous sont rendus."
+  erreur: "&7&l« &c&lSH &8&l» &7La vente a été &cinterrompue &7par une erreur, prévenez le staff."
+
+rachat:
+  vide: "&7&l« &e&lSH &8&l» &7Vous n'avez &erien vendu &7récemment."
+  # {joueur}
+  vide-autre: "&7&l« &e&lSH &8&l» &e{joueur} &7n'a rien vendu récemment."
+  # {quantite} {objet} {montant}
+  fait: "&7&l« &a&lSH &8&l» &7Vous avez racheté &a{quantite} {objet} &7pour &a{montant} SHCoins&7."
+  # {montant}
+  pas-assez-argent: "&7&l« &c&lSH &8&l» &7Il vous faut &c{montant} SHCoins &7pour ce rachat."
+  # {quantite}
+  pas-de-place: "&7&l« &c&lSH &8&l» &7Pas assez de place dans vos pages d'inventaire pour &c{quantite} &7objet(s)."
+  erreur: "&7&l« &c&lSH &8&l» &7Le rachat a &céchoué&7, rien ne vous a été prélevé."
+  indisponible-ici: "&7&l« &c&lSH &8&l» &7Vous ne pouvez pas &cracheter &7ici."
+
+# Temps restant d'un rachat : {h} {m} {s}
+temps:
+  heures: "{h} h {m}"
+  minutes: "{m} min {s} s"
+
+# Saisie de texte : dialogue (titre sur deux lignes, puis l'explication) ou chat pour les clients trop anciens et Bedrock
+saisie:
+  quantite:
+    # {objet}, {sens} (achat ou vente), {max}
+    lignes:
+      - "&7&l« &e&lSkyHand &8&l»"
+      - "&fQuantité précise"
+      - "&7Combien de &e{objet} &7voulez-vous {sens} ?"
+      - "&8Exemples : 500, 1k, 2,5k (jusqu'à {max})"
+    champ: "&7Quantité"
+    valider: "&a&lValider"
+    annuler: "&c&lAnnuler"
+    # {max}
+    erreur: "&cQuantité illisible : écrivez un nombre entier de 1 à {max}."
+    achat: "acheter"
+    vente: "vendre"
+  recherche:
+    lignes:
+      - "&7&l« &e&lSkyHand &8&l»"
+      - "&fRechercher un article"
+      - "&7Écrivez le nom d'un objet, en français ou en anglais."
+    champ: "&7Objet"
+    valider: "&a&lRechercher"
+    annuler: "&c&lAnnuler"
+    erreur: "&cÉcrivez au moins deux lettres."
+  chat:
+    # {objet}, {sens}, {max}, {annuler} (mot pour annuler), {secondes}
+    quantite: "{prefixe}Écrivez dans le chat combien de &e{objet} &7vous voulez {sens} (1 à {max}), ou &c{annuler}&7."
+    # {annuler}, {secondes}
+    recherche: "{prefixe}Écrivez dans le chat le nom de l'objet cherché, ou &c{annuler}&7."
+    # Mot qui annule une saisie dans le chat
+    mot-annuler: "annuler"
+    annule: "{prefixe}Saisie &cannulée&7."
+    expire: "{prefixe}Temps écoulé, saisie &cannulée&7."
+  expire: "{prefixe}Cette fenêtre a &cexpiré&7, recommencez."
+
+recherche:
+  # {texte}
+  aucun: "{prefixe}Aucun article ne ressemble à &e{texte}&7."
+
+# Lignes ajoutées par la boutique dans les descriptions des menus
+lore:
+  # Cours du marché d'un article ({pourcent} avec son signe)
+  cours-hausse: "&7Cours du jour : &a{pourcent} % ▲"
+  cours-baisse: "&7Cours du jour : &c{pourcent} % ▼"
+  # Évènement de prix sur un article : {nom}, {achat} et {vente} (« +20 % »)
+  evenement-vente: "&d✦ {nom} &8• &7vente &d{vente}"
+  evenement-achat: "&d✦ {nom} &8• &7achat &d{achat}"
+  evenement-les-deux: "&d✦ {nom} &8• &7achat &d{achat}&7, vente &d{vente}"
+  # Bouton de piles désactivé : la raison ({montant} qui manque, {quantite} qui ne tient pas)
+  piles-argent: "&cIl vous manque &f{montant} SHCoins"
+  piles-place: "&cPas assez de place pour &f{quantite} &cobjets"
+  # Menu de dépôt quand le barème s'applique : {seuil}, {taux}, {total} (vendu aujourd'hui)
+  bareme:
+    - ""
+    - "&7Vendu aujourd'hui : &e{total} SHCoins"
+    - "&7Au-delà de &e{seuil}&7, vos ventes rapportent &e{taux} %"
+
+admin:
+  # {sous-commandes} que l'expéditeur peut utiliser
+  usage: "{prefixe}Utilisation : &e/shshop <{sous-commandes}>&7."
+  # {categories} {articles} {evenements} {avertissements}
+  reload-ok: "&7&l« &a&lSH &8&l» &7Fichiers &arechargés &7: &a{categories} &7catégories, &a{articles} &7articles, &a{evenements} &7évènements{avertissements}."
+  # {n}
+  reload-avertissements: " &8(&e{n} avertissement(s) dans la console&8)"
+  # {fichier} {erreur}
+  reload-erreur: "&7&l« &c&lSH &8&l» &cRechargement annulé&7, l'ancienne configuration reste active. &f{fichier} &7: &c{erreur}"
+  reload-redemarrage: "&7&l« &e&lSH &8&l» &7La section &ebase-de-donnees &7a changé : elle demande un &eredémarrage&7."
+  base-absente: "{prefixe}Base de données &cinjoignable &7ou coupée : rien à montrer."
+  journal:
+    usage: "{prefixe}Utilisation : &e/shshop journal <joueur> [jours]&7."
+    # {joueur} {jours} {nombre}
+    titre: "{prefixe}Journal de &e{joueur} &7sur &e{jours} &7jour(s) : &e{nombre} &7transaction(s)."
+    # {date} {type} {canal} {quantite} {objet} {montant} {article}
+    ligne: "&8• &7{date} &f{type} &e{quantite} x {objet} &7pour &e{montant} &8({canal})"
+    vide: "{prefixe}Aucune transaction de &e{joueur} &7sur cette période."
+    vente: "vend"
+    achat: "achète"
+    rachat: "rachète"
+  stats:
+    # {jours}
+    titre: "{prefixe}Boutique sur &e{jours} &7jour(s) :"
+    # {canal} {vente-quantite} {vente-montant} {achat-quantite} {achat-montant} {joueurs}
+    canal: "&8• &e{canal} &7: vendu &a{vente-quantite} &7objets pour &a{vente-montant}&7, acheté &b{achat-quantite} &7pour &b{achat-montant} &8({joueurs} joueurs)"
+    # {rang} {objet} {quantite} {montant}
+    article: "&8  {rang}. &f{objet} &7: &e{quantite} &7vendus, &e{montant}"
+    # {tout} (µs moyens d'un /vendre tout), {nombre}, {prix} (ns moyens d'un prix)
+    couts: "&8• &7Coût moyen : &e{tout} µs &7par /vendre tout ({nombre}), &e{prix} ns &7par prix"
+  marche:
+    coupe: "{prefixe}Le cours du marché est &ccoupé &7(marche.actif)."
+    # {nombre}
+    titre: "{prefixe}Cours du marché, &e{nombre} &7plus forts écarts :"
+    # {article} {objet} {cours} {vendeurs-recents} {vendeurs-reference}
+    ligne: "&8• &f{objet} &8({article}) &7: &e{cours} &8(vendeurs/jour : {vendeurs-recents} récents, {vendeurs-reference} habituels)"
+    # {article} {objet} {cours} {cible} {vendeurs-recents} {vendeurs-reference} {maj}
+    detail: "{prefixe}&f{objet} &8({article}) &7: cours &e{cours}&7, cible &e{cible}&7, vendeurs/jour &e{vendeurs-recents} &7récents contre &e{vendeurs-reference} &7habituels &8(calcul : {maj})"
+    inconnu: "{prefixe}Article inconnu : &c{article}&7."
+    hors-marche: "{prefixe}&f{article} &7ne suit pas le marché."
+    jamais: "jamais"
+  prix:
+    usage: "{prefixe}Utilisation : &e/shshop prix <matériau|main>&7."
+    introuvable: "{prefixe}Aucun article pour &c{objet}&7."
+    # {objet} {article}
+    titre: "{prefixe}&f{objet} &8({article})"
+    # {base} {modificateur} {evenement} {cours} {unite}
+    vente: "&8• &7Vente : base &a{base} &8× &7permission {modificateur} &8× &7évènements {evenement} &8× &7cours {cours} &8= &a{unite}"
+    achat: "&8• &7Achat : base &b{base} &8× &7permission {modificateur} &8× &7évènements {evenement} &8× &7cours {cours} &8= &b{unite}"
+    non: "&8• &7{sens} : &cnon"
+    sens-vente: "Vente"
+    sens-achat: "Achat"
+  evenement:
+    usage: "{prefixe}Utilisation : &e/shshop evenement <list|start <id> [durée]|stop <id>>&7."
+    inconnu: "{prefixe}Évènement inconnu : &c{id}&7."
+    duree-invalide: "{prefixe}Durée illisible : &c{duree} &7(exemples : 30m, 2h, 1j)."
+    aucun: "{prefixe}Aucun évènement dans evenements.yml."
+    # {id} {nom} {etat} {achat} {vente}
+    ligne: "&8• &f{id} &7({nom}&7) : {etat} &8— achat {achat}, vente {vente}"
+    actif: "&aactif"
+    inactif: "&7inactif"
+    # {jusqua}
+    actif-jusqua: "&aactif jusqu'au {jusqua}"
+    # {id} {nom} {jusqua}
+    lance: "{prefixe}Évènement &a{nom} &7lancé{jusqua}."
+    jusqua: " jusqu'au &e{date}"
+    arrete: "{prefixe}Évènement &c{nom} &7arrêté."
+  top:
+    # {nombre}
+    titre: "{prefixe}Classement des ventes : &e{nombre} &7articles."
+    # {rang} {objet} {article} {quantite} {montant}
+    ligne: "&8• &e{rang}. &f{objet} &8({article}) &7: &e{quantite} &7vendus, &e{montant} &7SHC"
+    vide: "{prefixe}Aucune vente enregistrée pour le moment."

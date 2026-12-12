@@ -1,0 +1,28 @@
+# Évènements de prix : un pourcentage sur le prix d'achat et de vente de leurs cibles, pendant leurs dates, ou quand
+# le staff (ou un autre plugin, par commande) les lance : /shshop evenement start <id> [durée] et stop <id>.
+# Plusieurs évènements actifs sur le même article se multiplient. Un évènement sans dates ne s'active qu'à la main.
+#
+#   <id>:
+#     nom: '&dNom affiché'            # lore des articles touchés, bouton du menu principal, %shshop_evenement%
+#     cibles:
+#       categories: [agriculture]     # id des catégories (nom du fichier)
+#       articles: ['blocs:stone']     # <categorie>:<id de l'article>
+#       materiaux: [WHEAT]            # matériaux du jeu
+#       tags: ['#minecraft:logs']     # tags d'objets du jeu
+#     achat: -10                      # % sur le prix d'achat (-10 = 10 % moins cher)
+#     vente: 20                       # % sur le prix de vente (20 = rapporte 20 % de plus)
+#     debut: '2026-12-24 18:00'       # facultatif, au fuseau de config.yml
+#     fin: '2026-12-26 23:59'         # facultatif
+evenements:
+  week-end-fermier:
+    nom: "&dWeek-end des fermiers"
+    cibles:
+      categories:
+        - agriculture
+      articles: []
+      materiaux: []
+      tags: []
+    achat: 0
+    vente: 20
+    debut: ""
+    fin: ""

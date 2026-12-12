@@ -1,0 +1,417 @@
+# Menus de SHShop. Un objet s'écrit en forme courte (le matériau : GOLD_INGOT) ou en forme longue :
+#   objet:
+#     materiau: GOLD_INGOT       # matériau du jeu
+#     quantite: 1                # nombre affiché sur l'icône
+#     nom: '&6&lVos SHCoins'     # couleurs & et &#RRGGBB
+#     lore: ['&7ligne 1', '']    # description
+#     enchantements: {sharpness: 1}
+#     brillant: true             # effet d'enchantement
+#     modele: 'minecraft:diamond'   # item_model
+#     donnees-modele: 1.0        # custom model data
+#     texture: '<base64>'        # tête de joueur
+#     cacher-infobulles: true    # aucune infobulle au survol
+# Les placeholders de PlaceholderAPI (et %shshop_…% même sans lui) sont remplacés pour le joueur qui ouvre le menu.
+# Cases comptées de 0 (en haut à gauche) à lignes × 9 - 1.
+
+# Menu principal (/shop)
+principal:
+  titre: "&8&lShop &8| Menu Principal"
+  lignes: 5
+  # Objet des cases vides ("" = rien)
+  remplissage:
+    materiau: BLACK_STAINED_GLASS_PANE
+    nom: " "
+  # Boutons : case (ou cases: [3, 4, 5]), objet, puis UNE action :
+  #   categorie: <id>              ouvre la catégorie
+  #   commandes: ['[joueur] heads', '[console] give {joueur} stone']   commandes lancées au clic ([joueur] : par le
+  #                                joueur, sans évènement de commande ; [console] : par la console, {joueur} = son pseudo)
+  #   action: recherche            demande le nom d'un objet et montre les articles qui lui ressemblent
+  # si-evenement: true : le bouton n'apparaît que pendant un évènement de prix ({evenement} = son nom)
+  boutons:
+    blocs:
+      case: 13
+      objet:
+        materiau: GRASS_BLOCK
+        nom: "&eBlocs"
+      categorie: blocs
+    agriculture:
+      case: 24
+      objet:
+        materiau: CACTUS
+        nom: "&eAgriculture"
+        lore:
+          - ""
+          - " &8• &7Vous débutez ? Plantez du blé,"
+          - "&7des carottes et des patates pour"
+          - "&7ensuite vendre vos récoltes."
+      categorie: agriculture
+    recherche:
+      case: 22
+      objet:
+        materiau: SPYGLASS
+        nom: "&eRechercher un article"
+        lore:
+          - ""
+          - " &8• &7Écrivez le nom d'un objet pour"
+          - "&7le trouver dans toutes les catégories."
+      action: recherche
+    rachat:
+      case: 36
+      objet:
+        materiau: CLOCK
+        nom: "&eRachat"
+        lore:
+          - ""
+          - " &8• &7Vendu par erreur ? Rachetez"
+          - "&7vos ventes de la dernière heure."
+      commandes:
+        - "[joueur] rachat"
+    top-ventes:
+      case: 44
+      objet:
+        materiau: WRITABLE_BOOK
+        nom: "&eItems les plus vendus"
+        lore:
+          - ""
+          - "&7&l« &7Liste des items les plus"
+          - "&evendus &7dans la boutique &8&l»"
+          - ""
+          - "%shshop_top_1%"
+          - "%shshop_top_2%"
+          - "%shshop_top_3%"
+          - "%shshop_top_4%"
+          - "%shshop_top_5%"
+    evenement:
+      case: 4
+      objet:
+        materiau: NETHER_STAR
+        nom: "&d&l{evenement}"
+        lore:
+          - ""
+          - " &8• &7Un évènement de prix est en cours :"
+          - "&7regardez les articles marqués &d✦&7."
+      si-evenement: true
+    vitres-grises:
+      cases: [3, 5, 10, 11, 15, 16, 18, 26, 28, 34, 39, 41]
+      objet:
+        materiau: GRAY_STAINED_GLASS_PANE
+        nom: " "
+
+# Boutons des catégories et de la recherche (une catégorie peut changer leurs cases : clé boutons de son fichier)
+boutons-communs:
+  precedent:
+    case: 48
+    objet:
+      materiau: ARROW
+      nom: "&ePage précédente"
+  retour:
+    case: 49
+    objet:
+      materiau: PAPER
+      nom: "&c⤾ Retour &7(Clic)"
+      lore:
+        - ""
+        - "&8&o(( &7&oCliquez pour revenir"
+        - "&7au menu principal &8&o))"
+  suivant:
+    case: 50
+    objet:
+      materiau: ARROW
+      nom: "&ePage suivante"
+
+# Lignes ajoutées sous chaque article. Une ligne dont une variable est vide disparaît :
+#   {achat} {vente}      prix d'une unité pour le joueur (vides si l'article ne s'achète / ne se vend pas)
+#   {ligne-cours}        cours du marché (lore.cours-* de messages.yml ; vide à 0 %)
+#   {ligne-evenement}    évènement de prix qui touche l'article (lore.evenement-* de messages.yml)
+lore-article:
+  - "&7Acheter pour &6{achat} SHCoins &7(&6Clic gauche&7)"
+  - "&7Vendre pour &a{vente} SHCoins &7(&aClic droit&7)"
+  - "{ligne-cours}"
+  - "{ligne-evenement}"
+  - "&r"
+  - "&7&o(( &f&oShift + clic droit &7&opour &9&otout vendre &7&o))"
+
+# Menus de quantité : clic gauche (achat) ou clic droit (vente) sur un article
+quantite:
+  # {objet} = nom de l'objet
+  titre-achat: "&8&lAchat &8| {objet}"
+  titre-vente: "&8&lVente &8| {objet}"
+  lignes: 4
+  remplissage: ""
+  # Case de l'objet ; sa quantité est celle choisie
+  case-objet: 13
+  # Lignes ajoutées sous l'objet : {prix} = prix de la quantité choisie
+  lore-achat:
+    - ""
+    - "&7&l« &6&lAchat &8| &6{prix} SHCoins &8&l»"
+    - ""
+  lore-vente:
+    - ""
+    - "&7&l« &a&lVente &8| &a{prix} SHCoins &8&l»"
+    - ""
+  boutons:
+    definir-1:
+      case: 9
+      objet:
+        materiau: RED_STAINED_GLASS_PANE
+        nom: "&c&lDéfinir à&4 1"
+    retirer-10:
+      case: 10
+      objet:
+        materiau: RED_STAINED_GLASS_PANE
+        quantite: 10
+        nom: "&c&lRetirer&4 10"
+    retirer-1:
+      case: 11
+      objet:
+        materiau: RED_STAINED_GLASS_PANE
+        nom: "&c&lRetirer&4 1"
+    ajouter-1:
+      case: 15
+      objet:
+        materiau: LIME_STAINED_GLASS_PANE
+        nom: "&a&lAjouter&2 1"
+    ajouter-10:
+      case: 16
+      objet:
+        materiau: LIME_STAINED_GLASS_PANE
+        quantite: 10
+        nom: "&a&lAjouter&2 10"
+    # Montré pour les objets qui s'empilent par 16
+    definir-16:
+      case: 17
+      objet:
+        materiau: LIME_STAINED_GLASS_PANE
+        quantite: 16
+        nom: "&a&lDéfinir à&2 16"
+    # Montré pour les objets qui s'empilent par 64
+    definir-64:
+      case: 17
+      objet:
+        materiau: LIME_STAINED_GLASS_PANE
+        quantite: 64
+        nom: "&a&lDéfinir à&2 64"
+    acheter:
+      case: 31
+      objet:
+        materiau: LIME_DYE
+        nom: "&a&lAcheter"
+        lore:
+          - ""
+          - "&7Acheter le nombre sélectionné ?"
+          - ""
+          - "&8&o(( &a&oCliquez pour acheter &8&o))"
+    vendre:
+      case: 31
+      objet:
+        materiau: LIME_DYE
+        nom: "&a&lVendre"
+        lore:
+          - ""
+          - "&7Vendre le nombre sélectionné ?"
+          - ""
+          - "&8&o(( &a&oCliquez pour vendre &8&o))"
+    # Vente : tout ce que le joueur a de cet article ({prix} = ce que ça rapporte)
+    tout-vendre:
+      case: 34
+      objet:
+        materiau: LIME_STAINED_GLASS
+        nom: "&a&lTout vendre"
+        lore:
+          - ""
+          - "&7&l« &a&lTout vendre &8| &a{prix} SHCoins &8&l»"
+          - ""
+    # Achat : menu des piles (permission shshop.acheter.piles)
+    acheter-plus:
+      case: 35
+      objet:
+        materiau: HOPPER
+        quantite: 64
+        nom: "&eAcheter plus"
+        lore:
+          - ""
+          - "&7Achetez plusieurs stack"
+          - "&7d'un coup !"
+          - ""
+          - "&8&o(( &a&oCliquez pour acheter plus &8&o))"
+    # Écrire la quantité voulue (500, 1k, 2,5k...)
+    precise:
+      case: 29
+      objet:
+        materiau: NAME_TAG
+        nom: "&b&lQuantité précise"
+        lore:
+          - ""
+          - "&7Écrivez la quantité voulue :"
+          - "&7500, 1k, 2,5k..."
+          - ""
+          - "&8&o(( &b&oCliquez pour l'écrire &8&o))"
+    # Achat : autant que la place de l'inventaire et vos SHCoins le permettent ({quantite}, {prix})
+    remplir:
+      case: 33
+      objet:
+        materiau: CHEST
+        nom: "&6&lRemplir l'inventaire"
+        lore:
+          - ""
+          - "&7Achète autant que la place"
+          - "&7et vos SHCoins le permettent :"
+          - "&6{quantite} &7pour &6{prix} SHCoins"
+          - ""
+          - "&8&o(( &6&oCliquez pour remplir &8&o))"
+    retour:
+      case: 27
+      objet:
+        materiau: PAPER
+        nom: "&c⤾ Retour &7(Clic)"
+
+# Menu des piles (« Acheter plus ») : un bouton par nombre de piles, de « de » à « a »
+piles:
+  # {objet}
+  titre: "&8&lAchat &8| {objet} (Stack)"
+  lignes: 5
+  remplissage: ""
+  de: 1
+  a: 34
+  # Cases des boutons, dans l'ordre (plages « 0-26 » acceptées)
+  cases:
+    - "0-26"
+    - "28-34"
+  # Bouton : {n} piles, {quantite} objets, {prix} ; materiau vide = l'objet acheté, sa quantité = {n}
+  bouton:
+    materiau: ""
+    nom: "&aAcheter {n} stacks"
+    lore:
+      - ""
+      - "&7&l« &6&lPrix &8| &6{prix} SHCoins &8&l»"
+      - ""
+      - "&8&o(( &6&oCliquez pour acheter &n{n} stack&8&o ))"
+  # Nom du bouton d'une seule pile
+  nom-une-pile: "&aAcheter 1 stack"
+  # Bouton trop cher ou trop gros pour l'inventaire : la raison (lore.piles-* de messages.yml) s'ajoute dessous
+  bouton-impossible:
+    materiau: GRAY_STAINED_GLASS_PANE
+    nom: "&7Acheter {n} stacks"
+    lore:
+      - ""
+      - "&7&l« &7Prix &8| &7{prix} SHCoins &8&l»"
+      - ""
+  retour:
+    case: 40
+    objet:
+      materiau: PAPER
+      nom: "&c⤾ Retour &7(Clic)"
+
+# Menu de dépôt (/vendre seul) : la dernière ligne porte les boutons, les autres reçoivent les objets
+depot:
+  titre: "&8&lMenu &8| Vente"
+  lignes: 6
+  remplissage:
+    materiau: BLACK_STAINED_GLASS_PANE
+    cacher-infobulles: true
+  # Lignes ajoutées sous un objet déposé : {prix} = ce que rapporte cette pile
+  lore-pile:
+    - ""
+    - "&7&l« &a&lVente &8| &a{prix} SHCoins &8&l»"
+  lore-invendable:
+    - ""
+    - "&7&l« &c&lNe se vend pas &8&l»"
+  # Bouton qui vend ; colonne de 1 à 9 dans la dernière ligne ; {total} = ce que rapporte tout ce qui est déposé
+  valider:
+    colonne: 5
+    objet:
+      materiau: LIME_DYE
+      nom: "&a&lTout vendre"
+      lore:
+        - ""
+        - "&7&l« &a&lTotal &8| &a{total} SHCoins &8&l»"
+        - ""
+        - "&8&o(( &a&oCliquez ou fermez pour vendre &8&o))"
+  # Le même bouton tant que rien de vendable n'est déposé
+  valider-vide:
+    objet:
+      materiau: GRAY_DYE
+      nom: "&7&lTout vendre"
+      lore:
+        - ""
+        - "&7Déposez vos objets dans ce menu,"
+        - "&7leur prix s'affiche aussitôt."
+  # Bouton qui rend tout
+  annuler:
+    colonne: 1
+    objet:
+      materiau: PAPER
+      nom: "&c⤾ Tout reprendre &7(Clic)"
+
+# Menu de rachat (/rachat) : les ventes occupent les cases 0 à 44, les boutons la dernière ligne (45 à 53)
+rachat:
+  # {page} {max}
+  titre: "&8Rachat &7({page}/{max})"
+  # {joueur} {page} {max}
+  titre-autre: "&8Rachat de {joueur} &7({page}/{max})"
+  precedent:
+    case: 45
+    objet:
+      materiau: ARROW
+      nom: "&a← Page précédente"
+  suivant:
+    case: 53
+    objet:
+      materiau: ARROW
+      nom: "&aPage suivante →"
+  # {minutes} = durée pendant laquelle une vente reste rachetable
+  info:
+    case: 49
+    objet:
+      materiau: BOOK
+      nom: "&eRachat"
+      lore:
+        - "&7Vos ventes au shop des &e{minutes} &7dernières"
+        - "&7minutes, rachetables au prix qu'elles"
+        - "&7vous ont rapporté."
+        - ""
+        - "&eClic &8» &7racheter une pile"
+        - "&eShift + clic &8» &7tout racheter"
+  info-autre:
+    objet:
+      materiau: BOOK
+      nom: "&eRachat"
+      lore:
+        - "&7Ventes récentes de ce joueur."
+        - "&7Consultation seulement."
+  # Bouton Retour : commande lancée par le joueur (sans /) ; "" = pas de bouton
+  retour:
+    case: 48
+    commande: "shop"
+    objet:
+      materiau: PAPER
+      nom: "&c⤾ Retour &7(Clic)"
+      lore:
+        - ""
+        - "&8&o(( &7&oCliquez pour revenir"
+        - "&7à la boutique &8&o))"
+  # Lignes ajoutées sous un objet vendu : {quantite}, {montant} (tout), {pile} et {prix-pile} (une pile), {temps}
+  lore-entree:
+    - ""
+    - "&7Vendu : &e{quantite}"
+    - "&7Racheter une pile (&e{pile}&7) : &a{prix-pile} SHCoins"
+    - "&7Tout racheter : &a{montant} SHCoins"
+    - "&7Disparaît dans : &e{temps}"
+    - ""
+    - "&eClic &8» &7une pile  &8|  &eShift + clic &8» &7tout"
+  lore-entree-autre:
+    - ""
+    - "&7Vendu : &e{quantite} &7pour &a{montant} SHCoins"
+    - "&7Disparaît dans : &e{temps}"
+
+# Résultats de la recherche (boutons précédent, retour et suivant : boutons-communs)
+recherche:
+  # {texte} = ce que le joueur a écrit, {page}
+  titre: "&8&lShop &8| Recherche : {texte}"
+  lignes: 6
+  remplissage:
+    materiau: BLACK_STAINED_GLASS_PANE
+    nom: " "
+  # Cases des résultats, dans l'ordre (plages « 0-44 » acceptées)
+  cases:
+    - "0-44"

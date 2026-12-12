@@ -1,0 +1,75 @@
+# Une catégorie par fichier ; l'id est le nom du fichier (/shop blocs).
+#
+#   titre: '&8&lShop &8| Blocs (page {page})'   # {page} = numéro de la page
+#   lignes: 6                                    # 1 à 6
+#   permission: ''                               # vide = tout le monde
+#   remplissage: BLACK_STAINED_GLASS_PANE        # matériau, objet (forme longue de menu.yml) ou '' pour rien
+#   boutons:                                     # facultatif : cases propres à cette catégorie
+#     precedent: 48
+#     retour: 49
+#     suivant: 50
+#   decors:                                      # cases sans prix ; « pages: [1, 2] » pour certaines pages seulement
+#     solde:
+#       case: 53
+#       objet: {materiau: GOLD_INGOT, nom: '&6&lVos SHCoins', lore: ['&f{solde} SHCoins']}   # {solde} = argent du joueur
+#   articles:
+#     stone:                                     # id unique dans la catégorie (clé : <categorie>:<id>)
+#       objet: STONE                             # matériau, ou objet en forme longue
+#       page: 1
+#       case: 10
+#       achat: 150                               # prix d'une unité ; absent = ne s'achète pas
+#       vente: 1                                 # absent ou 0 = ne se vend pas
+#       comparer: materiau                       # facultatif : complet (défaut de config.yml) ou materiau
+#       permission: ''                           # facultatif
+#       marche: false                            # facultatif : prix fixe, hors du cours du marché
+titre: "&8&lShop &8| Blocs (page {page})"
+lignes: 6
+permission: ""
+remplissage:
+  materiau: BLACK_STAINED_GLASS_PANE
+  nom: " "
+decors:
+  solde:
+    case: 53
+    objet:
+      materiau: GOLD_INGOT
+      nom: "&6&lVos SHCoins"
+      lore:
+        - ""
+        - "&7Vous avez &6{solde} SHCoins"
+articles:
+  stone:
+    objet: STONE
+    page: 1
+    case: 10
+    achat: 150
+    vente: 1
+  cobblestone:
+    objet: COBBLESTONE
+    page: 1
+    case: 11
+    achat: 100
+    vente: 0.5
+  dirt:
+    objet: DIRT
+    page: 1
+    case: 12
+    achat: 100
+    vente: 2
+  sand:
+    objet: SAND
+    page: 1
+    case: 13
+    achat: 50
+    vente: 2
+  oak_log:
+    objet: OAK_LOG
+    page: 1
+    case: 14
+    achat: 100
+    vente: 5
+  glass:
+    objet: GLASS
+    page: 2
+    case: 10
+    achat: 200

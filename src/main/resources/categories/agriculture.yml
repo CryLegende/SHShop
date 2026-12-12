@@ -1,0 +1,46 @@
+# Catégorie d'exemple (format en tête de blocs.yml).
+titre: "&8&lShop &8| Agriculture"
+lignes: 6
+permission: ""
+remplissage:
+  materiau: BLACK_STAINED_GLASS_PANE
+  nom: " "
+decors:
+  solde:
+    case: 53
+    objet:
+      materiau: GOLD_INGOT
+      nom: "&6&lVos SHCoins"
+      lore:
+        - ""
+        - "&7Vous avez &6{solde} SHCoins"
+articles:
+  wheat:
+    objet: WHEAT
+    page: 1
+    case: 10
+    achat: 20
+    vente: 2
+  carrot:
+    objet: CARROT
+    page: 1
+    case: 11
+    achat: 20
+    vente: 2
+  potato:
+    objet: POTATO
+    page: 1
+    case: 12
+    achat: 20
+    vente: 2
+  wheat_seeds:
+    objet: WHEAT_SEEDS
+    page: 1
+    case: 13
+    vente: 0.5
+  pumpkin:
+    objet: PUMPKIN
+    page: 1
+    case: 14
+    achat: 100
+    vente: 8
