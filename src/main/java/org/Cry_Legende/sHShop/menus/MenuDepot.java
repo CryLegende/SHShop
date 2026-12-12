@@ -111,7 +111,8 @@ final class MenuDepot extends MenuShop {
         if (objets[slot] == null) {
             articles[slot] = null;
         } else if (avant == null || !avant.isSimilar(objets[slot]) || !etat.contient(articles[slot])) {
-            articles[slot] = etat.catalogue.pourVente(objets[slot], joueur);
+            Article a = etat.catalogue.pourVente(objets[slot], joueur);
+            articles[slot] = a != null && plugin.ventes().protege(a, objets[slot]) ? null : a;
         }
         Article a = articles[slot];
         prix[slot] = a == null || objets[slot] == null ? 0
@@ -411,7 +412,7 @@ final class MenuDepot extends MenuShop {
         List<ItemStack> invendus = new ArrayList<>();
         for (ItemStack o : sortis) {
             Article a = c.pourVente(o, joueur);
-            if (a == null) {
+            if (a == null || plugin.ventes().protege(a, o)) {
                 invendus.add(o);
             } else {
                 panier.ajouter(a, o, o.getAmount());

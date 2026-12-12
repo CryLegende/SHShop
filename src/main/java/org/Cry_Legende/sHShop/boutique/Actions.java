@@ -154,7 +154,7 @@ public final class Actions {
         }
         EtatPrix etat = plugin.prix().etat();
         Article a = etat.catalogue.pourVente(main, p);
-        if (a == null) {
+        if (a == null || plugin.ventes().protege(a, main)) {
             refus(p, "vente.main-invendable");
             return;
         }
@@ -175,7 +175,7 @@ public final class Actions {
             return;
         }
         Article a = plugin.prix().etat().catalogue.pourVente(main, p);
-        if (a == null) {
+        if (a == null || plugin.ventes().protege(a, main)) {
             refus(p, "vente.main-invendable");
             return;
         }

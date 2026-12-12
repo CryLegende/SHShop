@@ -102,7 +102,7 @@ public final class Ventes {
     }
 
     /** Un objet reconnu par son seul matériau mais marqué par un plugin (sélecteur de pages...) ne se vend jamais. */
-    private boolean protege(Article a, ItemStack objet) {
+    public boolean protege(Article a, ItemStack objet) {
         if (a.comparer != Article.Comparaison.MATERIAU) {
             return false;
         }
