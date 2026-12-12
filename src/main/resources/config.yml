@@ -34,7 +34,7 @@
 #                                     nomme ; la section base-de-donnees demande un redémarrage
 #   /shshop journal <joueur> [jours]  dernières transactions d'un joueur dans la boutique
 #   /shshop stats [jours]             ventes et achats de tout le serveur par canal, articles les plus vendus, coût
-#                                     moyen d'un /vendre tout et d'un prix
+#                                     d'un /vendre tout (médiane des derniers, part du paiement) et d'un prix
 #   /shshop marche [article]          cours du marché : les plus forts écarts, ou le détail d'un article
 #   /shshop prix <matériau|main>      prix d'un objet pour vous et le détail du calcul
 #   /shshop evenement list            évènements de prix et leur état

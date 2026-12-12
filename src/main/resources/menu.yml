@@ -11,7 +11,7 @@
 #     texture: '<base64>'        # tête de joueur
 #     cacher-infobulles: true    # aucune infobulle au survol
 # Les placeholders de PlaceholderAPI (et %shshop_…% même sans lui) sont remplacés pour le joueur qui ouvre le menu.
-# Cases comptées de 0 (en haut à gauche) à lignes × 9 - 1.
+# Cases comptées de 0 (en haut à gauche) à lignes × 9 - 1 ; « case: -1 » retire un bouton.
 
 # Menu principal (/shop)
 principal:

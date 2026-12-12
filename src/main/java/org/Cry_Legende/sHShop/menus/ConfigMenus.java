@@ -171,6 +171,10 @@ public final class ConfigMenus {
             cases = cases(s.getStringList("cases"), taille, ou + " cases", avertir);
         } else {
             int c = s.getInt("case", -1);
+            if (c == -1 && s.contains("case")) {
+                // case: -1 : bouton retiré
+                return null;
+            }
             if (c < 0 || c >= taille) {
                 avertir.accept(ou + " : case " + c + " hors du menu (0 à " + (taille - 1) + ")");
                 return null;

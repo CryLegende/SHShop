@@ -83,7 +83,7 @@ Placeholders : `%shshop_prix_vente_<MATERIAU>%`, `%shshop_prix_achat_<MATERIAU>%
 | `/rachat [joueur]` | `/buyback` | Rachète vos ventes récentes ; avec un joueur, consulte les siennes. | `shshop.rachat`, `shshop.admin.rachat` |
 | `/shshop reload` | | Relit tous les fichiers ; un fichier illisible ne change rien et le message le nomme. | `shshop.admin.reload` |
 | `/shshop journal <joueur> [jours]` | | Dernières transactions d'un joueur. | `shshop.admin.journal` |
-| `/shshop stats [jours]` | | Ventes et achats par canal, articles les plus vendus, coût moyen d'un `/vendre tout` et d'un prix. | `shshop.admin.stats` |
+| `/shshop stats [jours]` | | Ventes et achats par canal, articles les plus vendus, coût d'un `/vendre tout` (médiane des derniers, part du paiement) et d'un prix. | `shshop.admin.stats` |
 | `/shshop marche [article]` | | Cours du marché : les plus forts écarts, ou le détail d'un article. | `shshop.admin.marche` |
 | `/shshop prix <matériau\|main>` | | Prix d'un objet et le détail du calcul. | `shshop.admin.prix` |
 | `/shshop evenement list\|start <id> [durée]\|stop <id>` | | Évènements de prix. | `shshop.admin.evenement` |
