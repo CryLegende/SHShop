@@ -317,8 +317,16 @@ public final class RechercheFloue {
         }
     }
 
+    /** Texte tapé pris en compte au plus : au-delà, coupé (le coût d'une recherche croît avec le carré du nombre de mots). */
+    public static final int CARACTERES_MAX = 48;
+    public static final int MOTS_MAX = 8;
+
     public Requete preparer(String texte) {
-        String[] base = mots(texte);
+        String t = texte == null ? "" : texte.length() > CARACTERES_MAX ? texte.substring(0, CARACTERES_MAX) : texte;
+        String[] base = mots(t);
+        if (base.length > MOTS_MAX) {
+            base = Arrays.copyOf(base, MOTS_MAX);
+        }
         if (base.length == 0) {
             return new Requete(List.of());
         }

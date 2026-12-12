@@ -20,6 +20,7 @@ import org.Cry_Legende.sHShop.Reglages;
 import org.Cry_Legende.sHShop.SHShop;
 import org.Cry_Legende.sHShop.Textes;
 import org.Cry_Legende.sHShop.catalogue.Article;
+import org.Cry_Legende.sHShop.noms.RechercheFloue;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -51,6 +52,9 @@ public final class Saisies implements Listener {
     private static final int LARGEUR = 300;
     private static final long DUREE_DIALOGUE_NS = 600_000_000_000L;
     private static final SecureRandom HASARD = new SecureRandom();
+    /** Texte reçu gardé au plus, avant tout traitement (le client peut envoyer bien plus que la limite du champ). */
+    static final int RECU_MAX = 64;
+    static final int QUANTITE_MAX = 16;
 
     /** Le texte écrit, ou null si le joueur a annulé ; sur le fil du joueur. */
     interface Reponse {
@@ -96,6 +100,24 @@ public final class Saisies implements Listener {
 
     // ------------------------------------------------------------------ saisies de la boutique
 
+    /** Texte d'une recherche, borné avant tout calcul : 48 caractères et 8 mots au plus (dialogue comme chat). */
+    static String couperRecherche(String texte) {
+        if (texte == null) {
+            return "";
+        }
+        String t = texte.length() > RechercheFloue.CARACTERES_MAX ? texte.substring(0, RechercheFloue.CARACTERES_MAX) : texte;
+        String[] mots = t.strip().split("\\s+", RechercheFloue.MOTS_MAX + 1);
+        if (mots.length > RechercheFloue.MOTS_MAX) {
+            t = String.join(" ", java.util.Arrays.copyOf(mots, RechercheFloue.MOTS_MAX));
+        }
+        return t.strip();
+    }
+
+    /** Texte reçu, coupé dès sa réception. */
+    private static String recu(String texte) {
+        return texte == null ? "" : texte.length() > RECU_MAX ? texte.substring(0, RECU_MAX) : texte;
+    }
+
     /** Quantité précise d'un article : achat ou vente de la quantité écrite ; {@code rouvrir} si annulé ou refusé. */
     public void quantite(Player p, Article a, boolean achat, Runnable apresReussite, Runnable rouvrir) {
         quantite(p, a, achat, apresReussite, rouvrir, null);
@@ -115,7 +137,7 @@ public final class Saisies implements Listener {
                 rouvrir.run();
                 return;
             }
-            int n = Montants.quantite(texte, max);
+            int n = Montants.quantite(texte.length() > QUANTITE_MAX ? texte.substring(0, QUANTITE_MAX) : texte, max);
             if (n <= 0) {
                 quantite(j, a, achat, apresReussite, rouvrir, t.texte("saisie.quantite.erreur", "max", Montants.nombre(max)));
                 return;
@@ -144,7 +166,7 @@ public final class Saisies implements Listener {
                 menus.ouvrirPrincipal(j);
                 return;
             }
-            String cherche = texte.strip();
+            String cherche = couperRecherche(texte);
             if (cherche.length() < 2) {
                 recherche(j, t.texte("saisie.recherche.erreur"));
                 return;
@@ -256,11 +278,8 @@ public final class Saisies implements Listener {
         if (valide) {
             try {
                 DialogResponseView v = e.getDialogResponseView();
-                texte = v == null ? "" : v.getText("texte");
+                texte = recu(v == null ? "" : v.getText("texte"));
             } catch (RuntimeException ignored) {
-                texte = "";
-            }
-            if (texte == null) {
                 texte = "";
             }
         }
@@ -293,7 +312,7 @@ public final class Saisies implements Listener {
             return;
         }
         e.setCancelled(true);
-        String texte = PlainTextComponentSerializer.plainText().serialize(e.message()).strip();
+        String texte = recu(PlainTextComponentSerializer.plainText().serialize(e.message())).strip();
         boolean annule = texte.equalsIgnoreCase(plugin.textes().texte("saisie.chat.mot-annuler"));
         plugin.surFilDuJoueur(p, () -> {
             if (!p.isOnline()) {
