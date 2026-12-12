@@ -118,7 +118,21 @@ public final class Base {
     }
 
     private static BigDecimal deci(double v) {
-        return BigDecimal.valueOf(v).setScale(2, RoundingMode.HALF_UP);
+        return BigDecimal.valueOf(Double.isFinite(v) ? v : 0).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private static String borne(String s, int max) {
+        String t = s == null ? "" : s;
+        return t.length() > max ? t.substring(0, max) : t;
+    }
+
+    /** La base répond (pour distinguer une ligne refusée d'une base injoignable). */
+    public boolean joignable() {
+        try (Connection co = source.getConnection()) {
+            return co.isValid(2);
+        } catch (SQLException e) {
+            return false;
+        }
     }
 
     /** Ajoute des totaux par jour et écrit des transactions, en une seule transaction SQL. */
@@ -138,8 +152,8 @@ public final class Base {
                             double[] v = e.getValue();
                             ps.setDate(1, Date.valueOf(LocalDate.ofEpochDay(k.jour())));
                             ps.setString(2, k.uuid().toString());
-                            ps.setString(3, k.article());
-                            ps.setString(4, k.canal());
+                            ps.setString(3, borne(k.article(), 96));
+                            ps.setString(4, borne(k.canal(), 16));
                             ps.setLong(5, (long) v[0]);
                             ps.setBigDecimal(6, deci(v[1]));
                             ps.setBigDecimal(7, deci(v[2]));
@@ -156,11 +170,11 @@ public final class Base {
                         for (Journal.Mouvement m : lignes) {
                             ps.setLong(1, m.quand());
                             ps.setString(2, m.uuid().toString());
-                            ps.setString(3, m.nom().length() > 16 ? m.nom().substring(0, 16) : m.nom());
+                            ps.setString(3, borne(m.nom(), 16));
                             ps.setString(4, m.type().code);
-                            ps.setString(5, m.canal());
-                            ps.setString(6, m.article());
-                            ps.setString(7, m.materiau());
+                            ps.setString(5, borne(m.canal(), 16));
+                            ps.setString(6, borne(m.article(), 96));
+                            ps.setString(7, borne(m.materiau(), 64));
                             ps.setInt(8, m.quantite());
                             ps.setBigDecimal(9, deci(m.montant()));
                             ps.addBatch();
@@ -169,8 +183,13 @@ public final class Base {
                     }
                 }
                 co.commit();
-            } catch (SQLException e) {
-                co.rollback();
+            } catch (SQLException | RuntimeException e) {
+                // rien ne doit rester à moitié écrit : le finally remettrait l'auto-validation sur une transaction ouverte
+                try {
+                    co.rollback();
+                } catch (SQLException ignored) {
+                    // connexion perdue : la base a déjà tout annulé
+                }
                 throw e;
             } finally {
                 co.setAutoCommit(true);
@@ -257,8 +276,13 @@ public final class Base {
                 }
                 ps.executeBatch();
                 co.commit();
-            } catch (SQLException e) {
-                co.rollback();
+            } catch (SQLException | RuntimeException e) {
+                // rien ne doit rester à moitié écrit : le finally remettrait l'auto-validation sur une transaction ouverte
+                try {
+                    co.rollback();
+                } catch (SQLException ignored) {
+                    // connexion perdue : la base a déjà tout annulé
+                }
                 throw e;
             } finally {
                 co.setAutoCommit(true);

@@ -149,7 +149,7 @@ public final class SHShop extends JavaPlugin implements Listener {
             compteur.sauvegarder();
             classement.sauvegarder();
             totaux.nettoyer();
-        }, 1200L, 1200L);
+        }, 6000L, 6000L);
         getServer().getScheduler().runTaskTimerAsynchronously(this, () -> {
             rachats.purger();
             rachats.sauvegarder();

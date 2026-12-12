@@ -67,6 +67,7 @@ public final class Journal {
     private Base base;
     private long derniereAlerte;
     private boolean perteSignalee;
+    private int echecs;
     private volatile boolean disponible;
 
     public Journal(Logger log, ConfigurationSection reglage, boolean actif) {
@@ -168,12 +169,51 @@ public final class Journal {
             attente.clear();
             lignes.clear();
             perteSignalee = false;
-        } catch (SQLException e) {
+            echecs = 0;
+        } catch (SQLException | RuntimeException e) {
+            echecs++;
             long maintenant = System.currentTimeMillis();
             if (maintenant - derniereAlerte > 300_000) {
                 derniereAlerte = maintenant;
                 log.log(Level.WARNING, "Écriture en base impossible, nouvel essai à la prochaine écriture : " + e.getMessage());
             }
+            if (echecs >= 3) {
+                echecs = 0;
+                unParUn();
+            }
+        }
+    }
+
+    /**
+     * Après plusieurs échecs de suite, chaque total et chaque ligne est écrit seul : ce que la base refuse encore (valeur
+     * invalide) est écarté avec une ligne dans la console, le reste passe. Rien n'est écarté si la base ne répond pas.
+     */
+    private void unParUn() {
+        if (!base.joignable()) {
+            return;
+        }
+        int ecartes = 0;
+        for (var it = attente.entrySet().iterator(); it.hasNext(); ) {
+            var e = it.next();
+            try {
+                base.ecrire(Map.of(e.getKey(), e.getValue()), List.of());
+            } catch (SQLException | RuntimeException ex) {
+                ecartes++;
+                log.severe("Total refusé par la base, écarté : " + e.getKey() + " " + java.util.Arrays.toString(e.getValue()) + " (" + ex.getMessage() + ")");
+            }
+            it.remove();
+        }
+        for (Mouvement m : lignes) {
+            try {
+                base.ecrire(Map.of(), List.of(m));
+            } catch (SQLException | RuntimeException ex) {
+                ecartes++;
+                log.severe("Ligne du journal refusée par la base, écartée : " + m + " (" + ex.getMessage() + ")");
+            }
+        }
+        lignes.clear();
+        if (ecartes > 0) {
+            log.warning(ecartes + " écriture(s) refusée(s) par la base écartée(s), les autres sont passées.");
         }
     }
 
