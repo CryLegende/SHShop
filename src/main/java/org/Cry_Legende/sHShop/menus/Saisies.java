@@ -173,7 +173,7 @@ public final class Saisies implements Listener {
             }
             List<Article> trouves = recherche.chercher(plugin, cherche, plugin.reglages().rechercheResultats);
             if (trouves.isEmpty()) {
-                t.envoyer(j, "recherche.aucun", "texte", cherche);
+                t.envoyer(j, "recherche.aucun", "texte", Textes.nettoyer(cherche));
                 plugin.reglages().sonRefus.jouer(j);
                 menus.ouvrirPrincipal(j);
                 return;

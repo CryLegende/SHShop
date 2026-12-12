@@ -39,6 +39,13 @@ class QuantiteTest {
     }
 
     @Test
+    void texteDuJoueurNettoye() {
+        assertEquals("pierre shparseother_Cry_Legende_player_ip 4cpage",
+                Textes.nettoyer("pierre %shparseother_[Cry_Legende]_[player_ip]% &4§c{page}"));
+        assertEquals("", Textes.nettoyer(null));
+    }
+
+    @Test
     void dureesDesEvenements() {
         assertEquals(30 * 60_000L, Commandes.duree("30m"));
         assertEquals(2 * 3_600_000L, Commandes.duree("2h"));

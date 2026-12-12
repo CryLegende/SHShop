@@ -36,9 +36,14 @@ public abstract class MenuShop implements InventoryHolder {
         return inventaire;
     }
 
-    /** Crée l'inventaire (titre déjà préparé) et le remplit. */
+    /** Crée l'inventaire (placeholders du titre remplacés pour le joueur) et le remplit. */
     protected void creer(int lignes, String titre) {
-        inventaire = Bukkit.createInventory(this, Math.clamp(lignes, 1, 6) * 9, Textes.LEGACY.deserialize(texte(titre)));
+        creerBrut(lignes, texte(titre));
+    }
+
+    /** Crée l'inventaire avec un titre déjà prêt (rien n'y est remplacé) et le remplit. */
+    protected void creerBrut(int lignes, String titrePret) {
+        inventaire = Bukkit.createInventory(this, Math.clamp(lignes, 1, 6) * 9, Textes.LEGACY.deserialize(titrePret));
         remplir();
     }
 

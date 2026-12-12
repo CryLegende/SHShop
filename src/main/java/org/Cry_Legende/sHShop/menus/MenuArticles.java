@@ -51,7 +51,8 @@ final class MenuArticles extends MenuShop {
         if (categorie != null) {
             creer(categorie.lignes, categorie.titre.replace("{page}", String.valueOf(this.page)));
         } else {
-            creer(r.lignes(), r.titre().replace("{texte}", texteRecherche).replace("{page}", String.valueOf(this.page)));
+            // placeholders sur le modèle seulement : le texte du joueur est posé après, nettoyé, sans jamais passer par eux
+            creerBrut(r.lignes(), texte(r.titre().replace("{page}", String.valueOf(this.page))).replace("{texte}", Textes.nettoyer(texteRecherche)));
         }
     }
 

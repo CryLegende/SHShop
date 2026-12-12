@@ -56,6 +56,24 @@ public final class Textes {
         return t;
     }
 
+    /**
+     * Un texte écrit par un joueur, prêt à être posé dans un titre, une description ou un message : sans %, &, §, crochets ni
+     * accolades. Il ne passe jamais par PlaceholderAPI, ne colore rien et ne fabrique ni commande cliquable ni variable.
+     */
+    public static String nettoyer(String texteJoueur) {
+        if (texteJoueur == null) {
+            return "";
+        }
+        StringBuilder b = new StringBuilder(texteJoueur.length());
+        for (int i = 0; i < texteJoueur.length(); i++) {
+            char c = texteJoueur.charAt(i);
+            if (c != '%' && c != '&' && c != '§' && c != '[' && c != ']' && c != '{' && c != '}') {
+                b.append(c);
+            }
+        }
+        return b.toString();
+    }
+
     /** Envoie « cle » dans le chat ; un message vide n'est pas envoyé. */
     public void envoyer(CommandSender a, String cle, String... remplacements) {
         String texte = texte(cle, remplacements);
