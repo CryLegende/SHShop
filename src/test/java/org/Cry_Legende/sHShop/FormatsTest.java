@@ -153,6 +153,44 @@ class FormatsTest {
     }
 
     @Test
+    void erreursSilencieusesSignalees() {
+        String a = """
+                decors:
+                  solde:
+                    case: 10
+                    objet: GOLD_INGOT
+                articles:
+                  stone:
+                    objet: STONE
+                    case: 10
+                    vente: 1
+                  dirt:
+                    objet: DIRT
+                    case: 11
+                    vente: "1,5"
+                  sand:
+                    objet: SAND
+                    case: 12
+                    vente: "beaucoup"
+                """;
+        String b = """
+                articles:
+                  stone2:
+                    objet: STONE
+                    case: 0
+                    vente: 2
+                """;
+        ChargeurCatalogue.Resultat r = lire("a.yml", a, "b.yml", b);
+        List<String> av = r.avertissements();
+        assertTrue(av.stream().anyMatch(x -> x.contains("couvre l'article stone")), av.toString());
+        assertTrue(av.stream().anyMatch(x -> x.contains("écrit en texte")), av.toString());
+        assertTrue(av.stream().anyMatch(x -> x.contains("illisible")), av.toString());
+        assertTrue(av.stream().anyMatch(x -> x.contains("ne se vendra jamais")), av.toString());
+        assertEquals(1.5, r.catalogue().article("a:dirt").vente);
+        assertFalse(r.catalogue().article("a:sand").vendable());
+    }
+
+    @Test
     void erreurDeYamlNommeLeFichier() {
         ChargeurCatalogue.Resultat r = lire("bon.yml", "articles: {}", "casse.yml", "articles:\n  a: [\n");
         assertEquals(1, r.erreurs().size());

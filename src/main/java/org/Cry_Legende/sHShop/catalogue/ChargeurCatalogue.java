@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -74,7 +75,9 @@ public final class ChargeurCatalogue {
             }
             categories.add(categorie(id, y, defaut, valide, index, avertissements));
         }
-        return new Resultat(new Catalogue(categories), erreurs, avertissements);
+        Catalogue c = new Catalogue(categories);
+        masques(c, avertissements);
+        return new Resultat(c, erreurs, avertissements);
     }
 
     private static Categorie categorie(String id, ConfigurationSection y, Article.Comparaison defaut, Predicate<Material> valide,
@@ -141,8 +144,8 @@ public final class ChargeurCatalogue {
                     avert.add(ou + " : la case " + c + " de la page " + page + " est déjà prise, article ignoré");
                     continue;
                 }
-                double achat = s.contains("achat") ? s.getDouble("achat", -1) : -1;
-                double vente = s.contains("vente") ? s.getDouble("vente", -1) : -1;
+                double achat = prix(s, "achat", ou, avert);
+                double vente = prix(s, "vente", ou, avert);
                 if (achat <= 0 && vente <= 0) {
                     avert.add(ou + " : ni achat ni vente, l'article est seulement affiché");
                 }
@@ -151,8 +154,54 @@ public final class ChargeurCatalogue {
                         s.getBoolean("marche", true), permission));
             }
         }
+        // un décor posé sur la case d'un article le cache (et le laisse cliquable)
+        for (Categorie.Decor dec : decors) {
+            for (Article art : articles) {
+                if (art.caseMenu == dec.caseMenu() && dec.surPage(art.page)) {
+                    avert.add(fichier + " (decors." + dec.id() + ") : couvre l'article " + art.id + " (case " + art.caseMenu + ", page " + art.page + ")");
+                }
+            }
+        }
         String titre = y.getString("titre", "&8&lShop &8| " + id);
         return new Categorie(id, titre, lignes, permission, remplissage, precedent, retour, suivant, decors, articles);
+    }
+
+    /** Prix d'un article : nombre, ou texte lisible (« 1,5 ») avec un avertissement ; absent ou illisible : -1. */
+    private static double prix(ConfigurationSection s, String cle, String ou, List<String> avert) {
+        if (!s.contains(cle)) {
+            return -1;
+        }
+        Object v = s.get(cle);
+        if (v instanceof Number n) {
+            return n.doubleValue();
+        }
+        String t = String.valueOf(v).strip().replace(" ", "").replace(',', '.');
+        try {
+            double d = Double.parseDouble(t);
+            avert.add(ou + " : " + cle + " écrit en texte (« " + v + " »), lu " + d + " ; l'écrire sans guillemets");
+            return d;
+        } catch (NumberFormatException e) {
+            avert.add(ou + " : " + cle + " illisible (« " + v + " »), ignoré");
+            return -1;
+        }
+    }
+
+    /** Un même objet vendu par deux articles de même comparaison : le second ne se vendrait jamais. */
+    private static void masques(Catalogue c, List<String> avert) {
+        Map<String, Article> vus = new HashMap<>();
+        for (Article a : c.articles()) {
+            if (!a.vendable() || (a.comparer == Article.Comparaison.COMPLET && !a.prototypeNu())) {
+                continue;
+            }
+            String cle = a.materiau.name() + "|" + a.comparer;
+            Article premier = vus.get(cle);
+            if (premier == null) {
+                vus.put(cle, a);
+            } else if (premier.permission.isEmpty() && premier.permissionCategorie.isEmpty()) {
+                avert.add("categories/" + a.categorie + ".yml (articles." + a.id + ") : " + a.materiau.name() + " est déjà vendu par "
+                        + premier.cle + ", cet article ne se vendra jamais");
+            }
+        }
     }
 
     private static int caseBouton(ConfigurationSection y, String chemin, int taille, String fichier, List<String> avert) {
