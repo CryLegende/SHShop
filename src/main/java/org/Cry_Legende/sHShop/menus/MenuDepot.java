@@ -17,6 +17,7 @@ import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -375,6 +376,24 @@ final class MenuDepot extends MenuShop {
     /** Arrêt du plugin : tout est rendu. */
     void rendreTout() {
         regler(false);
+    }
+
+    /** Mort du joueur menu ouvert : les objets déposés tombent avec les siens, ou restent dans son inventaire s'il est gardé. */
+    void mort(PlayerDeathEvent e) {
+        if (regle) {
+            return;
+        }
+        regle = true;
+        fermeture = true;
+        List<ItemStack> sortis = sortirTout();
+        if (sortis.isEmpty()) {
+            return;
+        }
+        if (e.getKeepInventory()) {
+            rendre(sortis);
+        } else {
+            e.getDrops().addAll(sortis);
+        }
     }
 
     /** Sort tous les vrais objets du menu. */

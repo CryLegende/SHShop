@@ -12,6 +12,7 @@ import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.InventoryView;
 
@@ -161,6 +162,17 @@ public final class Menus implements Listener {
     public void fermeture(InventoryCloseEvent e) {
         if (menu(e.getView()) instanceof MenuDepot d && e.getPlayer() instanceof Player) {
             d.fermeture(e.getReason());
+        }
+    }
+
+    /**
+     * Mort avec le menu de dépôt ouvert : la liste des objets lâchés est faite avant que le menu se ferme. Les objets déposés
+     * rejoignent donc tout de suite les objets lâchés, ou l'inventaire quand il est gardé : jamais perdus.
+     */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void mort(PlayerDeathEvent e) {
+        if (menu(e.getPlayer().getOpenInventory()) instanceof MenuDepot d) {
+            d.mort(e);
         }
     }
 
