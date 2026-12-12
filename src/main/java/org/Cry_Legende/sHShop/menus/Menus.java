@@ -166,8 +166,13 @@ public final class Menus implements Listener {
 
     @EventHandler
     public void depart(PlayerQuitEvent e) {
-        derniereAction.remove(e.getPlayer().getUniqueId());
-        rachats.remove(e.getPlayer().getUniqueId());
+        UUID id = e.getPlayer().getUniqueId();
+        derniereAction.remove(id);
+        rachats.remove(id);
+        plugin.actions().oublier(id);
+        if (plugin.isEnabled()) {
+            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> plugin.rachats().sauvegarder(id));
+        }
     }
 
     /** Arrêt du plugin : chaque menu ouvert est fermé ; le menu de dépôt rend ses objets. */
