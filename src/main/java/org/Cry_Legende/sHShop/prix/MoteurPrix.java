@@ -41,8 +41,9 @@ public final class MoteurPrix {
     }
 
     /** Prix de vente d'une unité, ou -1 si l'article ne se vend pas. */
-    public double vente(EtatPrix e, Article a, double[] mods) {
-        if (!a.vendable()) {
+    public double vente(EtatPrix e, Article article, double[] mods) {
+        Article a = e.resoudre(article);
+        if (a == null || !a.vendable()) {
             return -1;
         }
         double v = a.vente * mods[1] * e.evenementVente(a) * e.marcheVente(a);
@@ -53,8 +54,9 @@ public final class MoteurPrix {
     }
 
     /** Prix d'achat d'une unité, ou -1 si l'article ne s'achète pas. */
-    public double achat(EtatPrix e, Article a, double[] mods) {
-        if (!a.achetable()) {
+    public double achat(EtatPrix e, Article article, double[] mods) {
+        Article a = e.resoudre(article);
+        if (a == null || !a.achetable()) {
             return -1;
         }
         return a.achat * mods[0] * e.evenementAchat(a) * e.marcheAchat(a);

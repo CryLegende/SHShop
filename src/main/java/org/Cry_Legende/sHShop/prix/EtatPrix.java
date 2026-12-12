@@ -88,29 +88,40 @@ public final class EtatPrix {
     }
 
     public double evenementAchat(Article a) {
-        return evtAchat[a.index];
+        return contient(a) ? evtAchat[a.index] : 1.0;
     }
 
     public double evenementVente(Article a) {
-        return evtVente[a.index];
+        return contient(a) ? evtVente[a.index] : 1.0;
     }
 
     public double marcheAchat(Article a) {
-        return indAchat[a.index];
+        return contient(a) ? indAchat[a.index] : 1.0;
     }
 
     public double marcheVente(Article a) {
-        return indVente[a.index];
+        return contient(a) ? indVente[a.index] : 1.0;
     }
 
     /** Cours de l'article (1 = sans effet, ou article hors du marché). */
     public double indice(Article a) {
-        return indice[a.index];
+        return contient(a) ? indice[a.index] : 1.0;
     }
 
     /** Premier évènement actif qui vise cet article, ou null. */
     public Evenements.EvenementPrix evenement(Article a) {
-        return evenement[a.index];
+        return contient(a) ? evenement[a.index] : null;
+    }
+
+    /**
+     * L'article tel qu'il est dans ce catalogue : lui-même, ou celui de même clé quand il vient d'un catalogue remplacé
+     * depuis (menu ouvert avant un rechargement) ; null s'il a disparu.
+     */
+    public Article resoudre(Article a) {
+        if (a == null) {
+            return null;
+        }
+        return contient(a) ? a : catalogue.article(a.cle);
     }
 
     /** Cet état appartient-il à ce catalogue (un article d'un autre catalogue n'y a pas sa place) ? */

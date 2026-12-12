@@ -1,0 +1,150 @@
+<div align="center">
+
+<img src="assets/logo.png" alt="SkyHand" width="140">
+
+# SHShop
+
+*Boutique du serveur : menus d'achat et de vente, /vendre, menu de dépôt, rachat des ventes, cours du marché et évènements de prix.*
+
+<img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
+
+</div>
+
+---
+
+## Présentation
+
+La boutique du serveur. Les joueurs achètent et vendent par les menus de `/shop` (une catégorie par fichier), vendent leur inventaire en une commande (`/vendre tout`, `/vendre pages`, `/vendre main`), déposent leurs objets dans le menu de `/vendre` pour voir leur prix avant de vendre, et rachètent leurs ventes récentes avec `/rachat`. Le staff règle tout dans les fichiers : catégories, prix, menus, textes, sons, évènements de prix, cours du marché et barème.
+
+Prévu pour : **Opale** (pas encore installé).
+
+## Prix
+
+Un seul calcul sert aux menus, à `/vendre` et aux autres plugins :
+
+```
+prix d'une unité = prix de base × modificateur de permission × évènements actifs × cours du marché
+```
+
+- **Modificateurs de permission** (`modificateurs` de `config.yml`) : un pourcentage sur l'achat et la vente par nœud ; le meilleur de chaque sens s'applique.
+- **Évènements de prix** (`evenements.yml`) : un pourcentage sur des catégories, articles, matériaux ou tags d'objets, pendant leurs dates ou quand le staff (ou un autre plugin, par commande) les lance avec `/shshop evenement start <id> [durée]`. Les articles touchés le montrent dans leur description, le menu principal a un bouton pendant l'évènement.
+- **Cours du marché** (`marche` de `config.yml`) : un indice par article, borné à ±10 % par défaut, recalculé chaque heure à partir du nombre de joueurs différents qui ont vendu l'article chaque jour (moyenne des 7 derniers jours contre celle des 30 derniers). Plus de vendeurs que d'habitude : le prix baisse ; moins : il monte. Un très gros vendeur ne pèse pas plus qu'un autre joueur. Chaque recalcul ne fait qu'une partie du chemin : le cours ne saute jamais.
+- **Barème des ventes** (`bareme` de `config.yml`, coupé par défaut) : tranches sur le montant vendu par un joueur dans la journée, tous canaux, chacune avec son taux. Quand il s'applique, le joueur le voit dans le menu de dépôt et dans le message de vente.
+- Un article ne se vend jamais plus cher qu'il ne s'achète au même joueur (`vente.jamais-au-dessus-de-l-achat`).
+
+Un objet de l'inventaire se vend s'il correspond à un article : même objet et rien de plus par défaut (un objet renommé, enchanté, usé ou marqué par un plugin ne se vend pas), ou même matériau seulement pour un article `comparer: materiau`.
+
+## Ventes et achats
+
+- Clic gauche sur un article : menu d'achat ; clic droit : menu de vente ; shift + clic droit : tout vendre de cet article.
+- Menus de quantité : 1, -10, -1, +1, +10, une pile, **Quantité précise** (le joueur écrit 500, 1k, 2,5k… dans un dialogue du jeu, ou dans le chat pour un client trop ancien), **Remplir l'inventaire**, **Acheter plus** (achat par piles, avec la raison quand une quantité est trop chère ou ne tient pas).
+- Achat : l'argent puis la place (inventaire porté et, avec SHInventoryPages, les autres pages) sont vérifiés avant de prélever ; ce qui ne tient pas est posé sur le joueur.
+- `/vendre tout` lit l'inventaire en un passage, regroupe par article et paie une seule fois ; les objets sont retirés avant le paiement et remis si l'économie le refuse.
+- Menu de dépôt (`/vendre` seul) : les vrais objets sont gardés à part, le menu n'affiche que des copies marquées avec leur prix ; fermer le menu vend, un menu fermé autrement (mort, déconnexion, arrêt) rend tout.
+- Rachat (`/rachat`) : les ventes de la dernière heure, regroupées par objet identique, rachetables au prix touché.
+- Recherche : un bouton du menu principal demande le nom d'un objet (français, anglais ou identifiant, fautes de frappe comprises) et montre les articles de toutes les catégories qui lui ressemblent.
+
+## Données
+
+Base MariaDB (`base-de-donnees` de `config.yml`), écrite par un seul fil, en lots, jamais depuis un fil de jeu :
+
+- `shshop_jours` : par jour, joueur, article et canal, quantités et montants vendus (touchés et bruts) et achetés : barème, cours du marché, statistiques ; gardés 90 jours.
+- `shshop_transactions` : le détail de chaque transaction faite dans la boutique ; gardé 30 jours.
+- `shshop_amorce` : vendeurs par jour et par matériau repris de `reprise/marche.csv`, une seule fois.
+
+Sans base joignable, la boutique marche quand même : les écritures attendent en mémoire. Compteur de ventes, classement, rachats, cours du marché et évènements lancés à la main sont dans `donnees/`. Les fichiers de `reprise/` (`ventes.yml`, `top.yml`, `marche.csv`) sont repris une seule fois au démarrage, puis renommés en `.importe`.
+
+## API
+
+`org.Cry_Legende.sHShop.api.SHShopAPI`, par le ServicesManager ou `SHShopAPI.get()`, sûre depuis n'importe quel fil :
+
+- `prixVente(joueur, objet)` / `prixAchat(joueur, objet)` : prix d'une unité pour ce joueur, `-1` si l'objet ne se vend ou ne s'achète pas.
+- `declarerVente(joueur, objet, quantité, montantBrut, canal)` : une vente payée par un autre plugin (bâton de vente, coffres) ; applique le barème, compte la vente et renvoie le montant à verser.
+- Évènements Bukkit `SHShopVenteEvent` et `SHShopAchatEvent` après chaque transaction de la boutique.
+
+Placeholders : `%shshop_prix_vente_<MATERIAU>%`, `%shshop_prix_achat_<MATERIAU>%`, `%shshop_cours_<MATERIAU>%`, `%shshop_ventes%`, `%shshop_ventes_jour%`, `%shshop_evenement%`, `%shshop_top_<n>%`, `%shshop_top_<n>_nom%`, `%shshop_top_<n>_quantite%`, `%shshop_top_<n>_montant%` (aussi dans les menus de la boutique sans PlaceholderAPI).
+
+## Dépendances
+
+- Obligatoire : `Vault` (et une économie)
+- Optionnelles : `PlaceholderAPI`, `SHInventoryPages` (place dans les autres pages, `/vendre pages`), `ViaVersion` (version du client pour les dialogues)
+- MariaDB pour les totaux, le journal et le cours du marché
+
+## Commandes
+
+| Commande | Alias | Description | Permission |
+|---|---|---|---|
+| `/shop [catégorie] [page]` | `/boutique`, `/shops` | Menu principal, ou une catégorie. | `shshop.use` |
+| `/vendre` | `/sell`, `/ssell` | Menu de dépôt : les objets déposés montrent leur prix, fermer le menu vend. | `shshop.vendre` |
+| `/vendre tout` | `all`, `a` | Vend tout ce qui se vend dans l'inventaire porté. | `shshop.vendre.tout` |
+| `/vendre pages` | `allpages` | Vend l'inventaire porté puis chacune des autres pages d'inventaire. | `shshop.vendre.pages` |
+| `/vendre main [quantité]` | `hand`, `h` | Vend l'objet en main (toute la pile, ou la quantité donnée). | `shshop.vendre.main` |
+| `/vendre maintout` | `handall`, `ha` | Vend tous les objets du même article que celui en main. | `shshop.vendre.maintout` |
+| `/rachat [joueur]` | `/buyback` | Rachète vos ventes récentes ; avec un joueur, consulte les siennes. | `shshop.rachat`, `shshop.admin.rachat` |
+| `/shshop reload` | | Relit tous les fichiers ; un fichier illisible ne change rien et le message le nomme. | `shshop.admin.reload` |
+| `/shshop journal <joueur> [jours]` | | Dernières transactions d'un joueur. | `shshop.admin.journal` |
+| `/shshop stats [jours]` | | Ventes et achats par canal, articles les plus vendus, coût moyen d'un `/vendre tout` et d'un prix. | `shshop.admin.stats` |
+| `/shshop marche [article]` | | Cours du marché : les plus forts écarts, ou le détail d'un article. | `shshop.admin.marche` |
+| `/shshop prix <matériau\|main>` | | Prix d'un objet et le détail du calcul. | `shshop.admin.prix` |
+| `/shshop evenement list\|start <id> [durée]\|stop <id>` | | Évènements de prix. | `shshop.admin.evenement` |
+| `/shshop top` | | Classement des objets les plus vendus, valeurs exactes. | `shshop.admin.top` |
+
+`/shshop` marche aussi depuis la console. Sans argument, il rappelle les sous-commandes que l'on a le droit d'utiliser.
+
+## Permissions
+
+| Permission | Description | Par défaut |
+|---|---|---|
+| `shshop.use` | Ouvrir la boutique. | `true` |
+| `shshop.vendre` | Menu de dépôt. | `true` |
+| `shshop.vendre.tout` | `/vendre tout`. | `true` |
+| `shshop.vendre.pages` | `/vendre pages`. | `true` |
+| `shshop.vendre.main` | `/vendre main`. | `op` |
+| `shshop.vendre.maintout` | `/vendre maintout`. | `op` |
+| `shshop.acheter.piles` | Bouton « Acheter plus » des menus d'achat. | `true` |
+| `shshop.rachat` | `/rachat`. | `true` |
+| `shshop.admin` | Toute l'administration (parent des permissions suivantes). | `op` |
+| `shshop.admin.reload` | `/shshop reload`. | `op` |
+| `shshop.admin.journal` | `/shshop journal`. | `op` |
+| `shshop.admin.stats` | `/shshop stats`. | `op` |
+| `shshop.admin.marche` | `/shshop marche`. | `op` |
+| `shshop.admin.prix` | `/shshop prix`. | `op` |
+| `shshop.admin.evenement` | `/shshop evenement`. | `op` |
+| `shshop.admin.top` | `/shshop top`. | `op` |
+| `shshop.admin.rachat` | Consulter le rachat d'un autre joueur. | `op` |
+
+## Configuration
+
+Fichiers par défaut, avec des valeurs d'exemple. Cliquez sur un fichier pour l'ouvrir :
+
+<pre>
+plugins/SHShop/
+├── <a href="src/main/resources/config.yml">config.yml</a>        réglages (en-tête : commandes, permissions, placeholders, API)
+├── <a href="src/main/resources/messages.yml">messages.yml</a>      textes du chat
+├── <a href="src/main/resources/menu.yml">menu.yml</a>          menu principal, boutons communs, quantité, piles, dépôt, rachat, recherche
+├── <a href="src/main/resources/evenements.yml">evenements.yml</a>    évènements de prix
+├── categories/       une catégorie par fichier (/shop &lt;id&gt;)
+│   ├── <a href="src/main/resources/categories/blocs.yml">blocs.yml</a>     format complet en tête du fichier
+│   └── <a href="src/main/resources/categories/agriculture.yml">agriculture.yml</a>
+├── donnees/          écrit par le plugin
+├── reprise/          fichiers repris une fois au démarrage
+└── assets/           noms des objets, refaits à chaque version du jeu
+</pre>
+
+## Compilation
+
+Java 25 et Maven :
+
+```bash
+mvn clean package
+```
+
+Le jar est généré dans `target/`.
+
+---
+
+<div align="center">
+
+<sub>Développé par <b>Cry_Legende</b> pour le serveur <b>SkyHand</b> · Tous droits réservés</sub>
+
+</div>

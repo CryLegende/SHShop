@@ -45,6 +45,10 @@ final class MenuQuantite extends MenuShop {
     protected void remplir() {
         ConfigMenus.Quantite q = plugin.fichiers().menus().quantite;
         EtatPrix etat = plugin.prix().etat();
+        Article article = etat.resoudre(this.article);
+        if (article == null) {
+            return;
+        }
         MoteurPrix moteur = plugin.prix();
         double[] mods = moteur.modificateurs(joueur);
         double unite = achat ? moteur.achat(etat, article, mods) : moteur.vente(etat, article, mods);

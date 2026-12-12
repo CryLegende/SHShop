@@ -107,8 +107,9 @@ final class MenuArticles extends MenuShop {
         }
     }
 
-    private void poserArticle(int c, Article a, EtatPrix etat, MoteurPrix moteur, double[] mods) {
-        if (c < 0 || c >= inventaire.getSize()) {
+    private void poserArticle(int c, Article article, EtatPrix etat, MoteurPrix moteur, double[] mods) {
+        Article a = etat.resoudre(article);
+        if (a == null || c < 0 || c >= inventaire.getSize()) {
             return;
         }
         inventaire.setItem(c, objet(a.objet, a.materiau, lore(plugin, a, etat, moteur, mods), 0));

@@ -116,6 +116,9 @@ public final class Journal {
 
     /** Une transaction, depuis n'importe quel fil. */
     public void noter(Mouvement m) {
+        if (!actif) {
+            return;
+        }
         entrants.offer(m);
     }
 
