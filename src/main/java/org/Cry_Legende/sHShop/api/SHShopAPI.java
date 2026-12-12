@@ -17,11 +17,12 @@ public interface SHShopAPI {
 
     /**
      * Prix de vente d'UNE unité de cet objet pour ce joueur (modificateurs, évènements, cours ; pas le barème).
-     * -1 si l'objet ne se vend pas. Joueur null ou hors ligne = sans modificateur de permission.
+     * -1 si l'objet ne se vend pas. Joueur null ou hors ligne = sans modificateur de permission, et sans contrôle des
+     * permissions d'article ou de catégorie (le coffre d'un propriétaire absent vend aussi un article réservé).
      */
     double prixVente(@Nullable OfflinePlayer joueur, ItemStack objet);
 
-    /** Prix d'achat d'une unité, -1 si l'objet ne s'achète pas. */
+    /** Prix d'achat d'une unité, -1 si l'objet ne s'achète pas (joueur null ou hors ligne : comme {@link #prixVente}). */
     double prixAchat(@Nullable OfflinePlayer joueur, ItemStack objet);
 
     /**
@@ -30,4 +31,11 @@ public interface SHShopAPI {
      * barème est coupé). canal : « baton », « coffre »…
      */
     double declarerVente(OfflinePlayer joueur, ItemStack objet, int quantite, double montantBrut, String canal);
+
+    /**
+     * Annule une vente déclarée que l'appelant n'a finalement pas pu payer : elle est retirée du total du jour du joueur, des
+     * totaux par jour (marché, statistiques) et du classement. {@code montantVerse} = ce que {@link #declarerVente} a rendu.
+     * Sûr depuis tout fil, ne bloque jamais.
+     */
+    void annulerVente(OfflinePlayer joueur, ItemStack objet, int quantite, double montantBrut, double montantVerse, String canal);
 }

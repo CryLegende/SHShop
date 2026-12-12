@@ -178,6 +178,9 @@ public final class SHShop extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (api != null) {
+            api.arreter();
+        }
         if (menus != null) {
             menus.fermerTout();
         }

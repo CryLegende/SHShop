@@ -66,6 +66,19 @@ public final class Classement {
         aTrier = true;
     }
 
+    /** Une vente comptée puis annulée (paiement de l'appelant refusé) : retirée, sans descendre sous zéro. */
+    public void retirer(String cle, long quantite, double montant) {
+        totaux.computeIfPresent(cle, (k, t) -> {
+            synchronized (t) {
+                t.quantite = Math.max(0, t.quantite - quantite);
+                t.montant = Math.max(0, t.montant - montant);
+            }
+            return t;
+        });
+        modifie.set(true);
+        aTrier = true;
+    }
+
     /** Le classement trié (du plus vendu au moins vendu), au plus {@code taille} lignes. */
     public List<Entree> top(int taille) {
         long maintenant = System.currentTimeMillis();

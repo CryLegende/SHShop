@@ -58,8 +58,9 @@ Sans base joignable, la boutique marche quand même : les écritures attendent e
 
 `org.Cry_Legende.sHShop.api.SHShopAPI`, par le ServicesManager ou `SHShopAPI.get()`, sûre depuis n'importe quel fil :
 
-- `prixVente(joueur, objet)` / `prixAchat(joueur, objet)` : prix d'une unité pour ce joueur, `-1` si l'objet ne se vend ou ne s'achète pas.
-- `declarerVente(joueur, objet, quantité, montantBrut, canal)` : une vente payée par un autre plugin (bâton de vente, coffres) ; applique le barème, compte la vente et renvoie le montant à verser.
+- `prixVente(joueur, objet)` / `prixAchat(joueur, objet)` : prix d'une unité pour ce joueur, `-1` si l'objet ne se vend ou ne s'achète pas. Joueur absent : sans modificateur ni contrôle des permissions d'article et de catégorie.
+- `declarerVente(joueur, objet, quantité, montantBrut, canal)` : une vente payée par un autre plugin (bâton de vente, coffres) ; applique le barème, compte la vente et renvoie le montant à verser (`montantBrut` tel quel quand le barème est coupé).
+- `annulerVente(joueur, objet, quantité, montantBrut, montantVersé, canal)` : retire une vente déclarée que l'appelant n'a pas pu payer.
 - Évènements Bukkit `SHShopVenteEvent` et `SHShopAchatEvent` après chaque transaction de la boutique.
 
 Placeholders : `%shshop_prix_vente_<MATERIAU>%`, `%shshop_prix_achat_<MATERIAU>%`, `%shshop_cours_<MATERIAU>%`, `%shshop_ventes%`, `%shshop_ventes_jour%`, `%shshop_evenement%`, `%shshop_top_<n>%`, `%shshop_top_<n>_nom%`, `%shshop_top_<n>_quantite%`, `%shshop_top_<n>_montant%` (aussi dans les menus de la boutique sans PlaceholderAPI).

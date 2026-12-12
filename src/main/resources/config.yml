@@ -68,9 +68,13 @@
 #
 # API (org.Cry_Legende.sHShop.api.SHShopAPI, par le ServicesManager ou SHShopAPI.get()) :
 #   prixVente(joueur, objet) / prixAchat(joueur, objet) : prix d'une unité pour ce joueur, -1 si l'objet ne se vend
-#     ou ne s'achète pas (joueur null ou hors ligne : sans modificateur de permission). Sûr depuis tout fil.
+#     ou ne s'achète pas. Joueur null ou hors ligne : sans modificateur de permission ni contrôle des permissions
+#     d'article et de catégorie (le coffre d'un propriétaire absent vend aussi un article réservé). Sûr depuis tout fil.
 #   declarerVente(joueur, objet, quantité, montant brut, canal) : une vente payée par un autre plugin (bâton de
-#     vente, coffres) ; applique le barème, compte la vente et renvoie le montant à verser.
+#     vente, coffres) ; applique le barème, compte la vente et renvoie le montant à verser (le montant brut tel quel
+#     quand le barème est coupé).
+#   annulerVente(joueur, objet, quantité, montant brut, montant versé, canal) : retire une vente déclarée que
+#     l'appelant n'a finalement pas pu payer.
 #   Évènements Bukkit SHShopVenteEvent et SHShopAchatEvent après chaque transaction de la boutique.
 # ======================================================================== #
 
