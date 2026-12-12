@@ -127,6 +127,26 @@ class PrixTest {
     }
 
     @Test
+    void prixRameneAZeroNeSeVendNiNeSAchete() {
+        Article ble = article("agriculture", "wheat", 0, Material.WHEAT, 20, 2);
+        Catalogue c = catalogue(ble);
+        Evenements.EvenementPrix gratuit = new Evenements.EvenementPrix("g", "G", Set.of("agriculture"), Set.of(), Set.of(), 0.0, 1.0,
+                Long.MIN_VALUE, Long.MAX_VALUE, false);
+        EtatPrix e = EtatPrix.construire(c, List.of(gratuit), Map.of(), false, false, true, Set.of(), Set.of());
+        MoteurPrix m = new MoteurPrix(e);
+        double[] mods = m.modificateurs(null);
+        assertEquals(-1, m.achat(e, ble, mods), EPS);
+        assertEquals(2, m.vente(e, ble, mods), EPS);
+        m.regler(Modificateurs.AUCUN, true, true);
+        assertEquals(0, m.achat(e, ble, mods), EPS);
+        assertEquals(-1, m.vente(e, ble, mods), EPS);
+        Evenements.EvenementPrix rien = new Evenements.EvenementPrix("r", "R", Set.of("agriculture"), Set.of(), Set.of(), 1.0, 0.0,
+                Long.MIN_VALUE, Long.MAX_VALUE, false);
+        EtatPrix e2 = EtatPrix.construire(c, List.of(rien), Map.of(), false, false, true, Set.of(), Set.of());
+        assertEquals(-1, m.vente(e2, ble, mods), EPS);
+    }
+
+    @Test
     void datesEtForcagesDesEvenements() {
         Evenements.EvenementPrix date = new Evenements.EvenementPrix("noel", "Noël", Set.of(), Set.of(), Set.of(), 1, 1.1, 1000, 2000, true);
         Evenements.EvenementPrix main = new Evenements.EvenementPrix("main", "Main", Set.of(), Set.of(), Set.of(), 1, 1.1,

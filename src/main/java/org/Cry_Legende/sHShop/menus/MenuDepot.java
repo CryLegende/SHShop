@@ -54,7 +54,7 @@ final class MenuDepot extends MenuShop {
     MenuDepot(SHShop plugin, Menus menus, Player joueur) {
         super(plugin, joueur);
         this.menus = menus;
-        this.marque = new NamespacedKey(plugin, "affichage");
+        this.marque = Menus.marqueAffichage(plugin);
         ConfigMenus.Depot d = plugin.fichiers().menus().depot;
         int depot = (d.lignes() - 1) * 9;
         this.objets = new ItemStack[depot];
@@ -86,6 +86,10 @@ final class MenuDepot extends MenuShop {
         // les clics du dépôt passent par clic(InventoryClickEvent)
     }
 
+    private boolean marquee(ItemStack o) {
+        return o != null && !o.isEmpty() && o.hasItemMeta() && o.getPersistentDataContainer().has(marque);
+    }
+
     private boolean depot(int slot) {
         return slot >= 0 && slot < objets.length;
     }
@@ -115,9 +119,12 @@ final class MenuDepot extends MenuShop {
             Article a = etat.catalogue.pourVente(objets[slot], joueur);
             articles[slot] = a != null && plugin.ventes().protege(a, objets[slot]) ? null : a;
         }
-        Article a = articles[slot];
-        prix[slot] = a == null || objets[slot] == null ? 0
-                : MoteurPrix.total(Math.max(0, plugin.prix().vente(etat, a, mods)), objets[slot].getAmount());
+        double unite = articles[slot] == null || objets[slot] == null ? -1 : plugin.prix().vente(etat, articles[slot], mods);
+        if (unite <= 0) {
+            // ne rapporte rien (évènement, modificateur) : montré comme invendable
+            articles[slot] = null;
+        }
+        prix[slot] = unite <= 0 ? 0 : MoteurPrix.total(unite, objets[slot].getAmount());
         inventaire.setItem(slot, objets[slot] == null ? null : copieAffichee(slot));
         total();
     }
@@ -205,6 +212,11 @@ final class MenuDepot extends MenuShop {
             return;
         }
         if (slot < 0 || slot >= inventaire.getSize()) {
+            // une copie d'affichage n'a rien à faire hors du menu : retirée si elle y apparaît
+            if (marquee(e.getCurrentItem())) {
+                e.setCancelled(true);
+                e.setCurrentItem(null);
+            }
             return;
         }
         boolean refuse = e.isCancelled();
@@ -364,6 +376,7 @@ final class MenuDepot extends MenuShop {
     }
 
     void fermeture(InventoryCloseEvent.Reason raison) {
+        menus.retirerCopies(joueur);
         boolean vendre;
         if (choix != null) {
             vendre = choix && raison != InventoryCloseEvent.Reason.DISCONNECT && raison != InventoryCloseEvent.Reason.DEATH;
@@ -431,7 +444,7 @@ final class MenuDepot extends MenuShop {
         List<ItemStack> invendus = new ArrayList<>();
         for (ItemStack o : sortis) {
             Article a = c.pourVente(o, joueur);
-            if (a == null || plugin.ventes().protege(a, o)) {
+            if (a == null || plugin.ventes().protege(a, o) || plugin.prix().vente(etat, a, mods) <= 0) {
                 invendus.add(o);
             } else {
                 panier.ajouter(a, o, o.getAmount());

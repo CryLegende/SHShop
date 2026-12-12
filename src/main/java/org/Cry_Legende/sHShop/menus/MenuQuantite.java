@@ -85,7 +85,7 @@ final class MenuQuantite extends MenuShop {
         } else {
             ConfigMenus.Bouton t = q.bouton("tout-vendre");
             if (t != null) {
-                Panier p = plugin.ventes().lireInventaire(joueur, etat.catalogue, article, -1, false);
+                Panier p = plugin.ventes().lireInventaire(joueur, etat, article, -1, false);
                 String total = Montants.nombre(MoteurPrix.total(Math.max(0, unite), p.quantite()));
                 posePrepare(t, x -> x.replace("{prix}", total));
             }

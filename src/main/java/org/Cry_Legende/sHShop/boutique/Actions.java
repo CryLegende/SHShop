@@ -86,7 +86,7 @@ public final class Actions {
             return false;
         }
         EtatPrix etat = plugin.prix().etat();
-        Panier panier = plugin.ventes().lireInventaire(p, etat.catalogue, a, n, false);
+        Panier panier = plugin.ventes().lireInventaire(p, etat, a, n, false);
         if (panier.quantite() < n) {
             refus(p, "vente.pas-assez", "quantite", Montants.nombre(n), "objet", nom(a));
             return false;
@@ -104,7 +104,7 @@ public final class Actions {
             return false;
         }
         EtatPrix etat = plugin.prix().etat();
-        Panier panier = plugin.ventes().lireInventaire(p, etat.catalogue, a, -1, false);
+        Panier panier = plugin.ventes().lireInventaire(p, etat, a, -1, false);
         if (panier.vide()) {
             refus(p, "vente.pas-assez", "quantite", "1", "objet", nom(a));
             return false;
@@ -120,7 +120,7 @@ public final class Actions {
         long t0 = System.nanoTime();
         EtatPrix etat = plugin.prix().etat();
         Ventes ventes = plugin.ventes();
-        Panier panier = ventes.lireInventaire(p, etat.catalogue, null, -1, false);
+        Panier panier = ventes.lireInventaire(p, etat, null, -1, false);
         if (panier.vide()) {
             refus(p, "vente.rien");
             return;
@@ -154,7 +154,7 @@ public final class Actions {
         }
         EtatPrix etat = plugin.prix().etat();
         Article a = etat.catalogue.pourVente(main, p);
-        if (a == null || plugin.ventes().protege(a, main)) {
+        if (a == null || plugin.ventes().protege(a, main) || plugin.prix().vente(etat, a, plugin.prix().modificateurs(p)) <= 0) {
             refus(p, "vente.main-invendable");
             return;
         }
@@ -204,11 +204,11 @@ public final class Actions {
             // pages d'abord : la copie gardée par SHInventoryPages juste avant contient aussi l'inventaire porté intact
             pages = plugin.pages().appliquerAuxPages(p, "vendre_pages", page -> {
                 EtatPrix etat = plugin.prix().etat();
-                Ventes.Bilan b = ventes.vendreInventaire(p, etat, ventes.lireInventaire(p, etat.catalogue, null, -1, true), "vendre");
+                Ventes.Bilan b = ventes.vendreInventaire(p, etat, ventes.lireInventaire(p, etat, null, -1, true), "vendre");
                 cumuler(b, quantite, montant, tranche, erreur);
             });
             EtatPrix etat = plugin.prix().etat();
-            cumuler(ventes.vendreInventaire(p, etat, ventes.lireInventaire(p, etat.catalogue, null, -1, false), "vendre"),
+            cumuler(ventes.vendreInventaire(p, etat, ventes.lireInventaire(p, etat, null, -1, false), "vendre"),
                     quantite, montant, tranche, erreur);
         } catch (RuntimeException | LinkageError e) {
             plugin.getLogger().log(Level.SEVERE, "/vendre pages de " + p.getName() + " interrompu", e);

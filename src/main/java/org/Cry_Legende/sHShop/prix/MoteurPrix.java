@@ -13,6 +13,7 @@ public final class MoteurPrix {
     private volatile EtatPrix etat;
     private volatile Modificateurs modificateurs = Modificateurs.AUCUN;
     private volatile boolean venteSousAchat = true;
+    private volatile boolean achatGratuit;
 
     public MoteurPrix(EtatPrix etat) {
         this.etat = etat;
@@ -27,8 +28,14 @@ public final class MoteurPrix {
     }
 
     public void regler(Modificateurs m, boolean venteSousAchat) {
+        regler(m, venteSousAchat, false);
+    }
+
+    /** {@code achatGratuit} : un prix d'achat ramené à 0 (évènement, modificateur) donne l'objet ; sinon il ne s'achète plus. */
+    public void regler(Modificateurs m, boolean venteSousAchat, boolean achatGratuit) {
         this.modificateurs = m;
         this.venteSousAchat = venteSousAchat;
+        this.achatGratuit = achatGratuit;
     }
 
     public Modificateurs modificateurs() {
@@ -48,9 +55,13 @@ public final class MoteurPrix {
         }
         double v = a.vente * mods[1] * e.evenementVente(a) * e.marcheVente(a);
         if (venteSousAchat && a.achetable()) {
-            v = Math.min(v, achat(e, a, mods));
+            double achat = achat(e, a, mods);
+            if (achat >= 0) {
+                v = Math.min(v, achat);
+            }
         }
-        return v;
+        // un prix ramené à 0 (évènement, modificateur) : l'article ne se vend plus, rien n'est retiré pour rien
+        return v > 0 ? v : -1;
     }
 
     /** Prix d'achat d'une unité, ou -1 si l'article ne s'achète pas. */
@@ -59,7 +70,8 @@ public final class MoteurPrix {
         if (a == null || !a.achetable()) {
             return -1;
         }
-        return a.achat * mods[0] * e.evenementAchat(a) * e.marcheAchat(a);
+        double v = a.achat * mods[0] * e.evenementAchat(a) * e.marcheAchat(a);
+        return v > 0 ? v : achatGratuit ? 0 : -1;
     }
 
     /** Prix de {@code quantite} unités, arrondi au centime. */

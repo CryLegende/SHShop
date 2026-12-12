@@ -4,7 +4,10 @@ import org.Cry_Legende.sHShop.SHShop;
 import org.Cry_Legende.sHShop.catalogue.Article;
 import org.Cry_Legende.sHShop.catalogue.Categorie;
 import org.bukkit.Bukkit;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -13,6 +16,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.InventoryView;
 
@@ -124,13 +128,54 @@ public final class Menus implements Listener {
         m.clic(slot, e.getClick());
     }
 
-    /** Un clic dans un menu de la boutique reste annulé, quoi qu'en disent les autres plugins (le dépôt a ses propres règles). */
+    /**
+     * Un clic dans un menu de la boutique reste annulé, quoi qu'en disent les autres plugins ; pour le menu de dépôt, tout
+     * clic dans le haut (les gestes y sont refaits par le menu sur les vrais objets).
+     */
     @EventHandler(priority = EventPriority.HIGHEST)
     public void verrou(InventoryClickEvent e) {
         MenuShop m = menu(e.getView());
-        if (m != null && !(m instanceof MenuDepot)) {
+        if (m != null && (!(m instanceof MenuDepot) || (e.getRawSlot() >= 0 && e.getRawSlot() < e.getView().getTopInventory().getSize()))) {
             e.setCancelled(true);
         }
+    }
+
+    /** Pareil pour un glisser qui touche le haut d'un menu de la boutique. */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void verrouGlisser(InventoryDragEvent e) {
+        if (menu(e.getView()) != null) {
+            int taille = e.getView().getTopInventory().getSize();
+            if (e.getRawSlots().stream().anyMatch(s -> s < taille)) {
+                e.setCancelled(true);
+            }
+        }
+    }
+
+    /** Clé des copies affichées dans le menu de dépôt (elles portent leur prix et ne doivent jamais en sortir). */
+    static NamespacedKey marqueAffichage(SHShop plugin) {
+        return new NamespacedKey(plugin, "affichage");
+    }
+
+    /** Retire de l'inventaire et du curseur du joueur toute copie d'affichage du menu de dépôt. */
+    void retirerCopies(Player p) {
+        NamespacedKey marque = marqueAffichage(plugin);
+        PlayerInventory inv = p.getInventory();
+        ItemStack[] contenu = inv.getContents();
+        for (int i = 0; i < contenu.length; i++) {
+            ItemStack o = contenu[i];
+            if (o != null && !o.isEmpty() && o.hasItemMeta() && o.getPersistentDataContainer().has(marque)) {
+                inv.setItem(i, null);
+            }
+        }
+        ItemStack curseur = p.getItemOnCursor();
+        if (!curseur.isEmpty() && curseur.hasItemMeta() && curseur.getPersistentDataContainer().has(marque)) {
+            p.setItemOnCursor(null);
+        }
+    }
+
+    @EventHandler
+    public void arrivee(PlayerJoinEvent e) {
+        retirerCopies(e.getPlayer());
     }
 
     /** Shift + clic dans son inventaire avec le menu de dépôt ouvert : après les autres plugins, qui protègent certains objets. */

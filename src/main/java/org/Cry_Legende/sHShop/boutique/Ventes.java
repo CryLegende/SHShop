@@ -54,8 +54,11 @@ public final class Ventes {
      * au plus (-1 : tout) ; {@code stockage} : seulement les 36 cases de rangement (une page posée par SHInventoryPages),
      * sinon armure et main secondaire selon config.yml.
      */
-    public Panier lireInventaire(Player p, Catalogue c, Article seul, long limite, boolean stockage) {
+    public Panier lireInventaire(Player p, EtatPrix etat, Article seul, long limite, boolean stockage) {
         Reglages r = plugin.reglages();
+        Catalogue c = etat.catalogue;
+        MoteurPrix moteur = plugin.prix();
+        double[] mods = moteur.modificateurs(p);
         PlayerInventory inv = p.getInventory();
         ItemStack[] contenu = inv.getContents();
         Panier panier = new Panier();
@@ -70,7 +73,7 @@ public final class Ventes {
                 continue;
             }
             Article a = c.pourVente(objet, p);
-            if (a == null || (seul != null && a != seul) || protege(a, objet)) {
+            if (a == null || (seul != null && a != seul) || protege(a, objet) || moteur.vente(etat, a, mods) <= 0) {
                 continue;
             }
             int n = (int) Math.min(objet.getAmount(), reste);
@@ -166,7 +169,11 @@ public final class Ventes {
         double brut = 0;
         long quantite = 0;
         for (Panier.Groupe g : panier.groupes) {
-            g.unite = Math.max(0, moteur.vente(etat, g.article, mods));
+            g.unite = moteur.vente(etat, g.article, mods);
+            if (g.unite <= 0) {
+                // un article qui ne rapporte rien ne se vend pas : rien n'est retiré
+                return new Bilan(Statut.RIEN, 0, 0, 0, null, List.of(), 0);
+            }
             g.brut = MoteurPrix.total(g.unite, g.quantite);
             brut += g.brut;
             quantite += g.quantite;
@@ -184,13 +191,16 @@ public final class Ventes {
             plugin.totaux().annuler(uuid, brut, net);
             throw e;
         }
+        double avant = eco.solde(p);
         long t0 = System.nanoTime();
         boolean paye;
         try {
             paye = eco.verser(p, net);
         } catch (RuntimeException e) {
-            plugin.getLogger().log(java.util.logging.Level.SEVERE, "Paiement de la vente de " + p.getName() + " en erreur", e);
-            paye = false;
+            // l'économie a levé : le solde dit si l'argent est arrivé
+            paye = eco.solde(p) >= avant + net - 0.005;
+            plugin.getLogger().log(java.util.logging.Level.SEVERE, "Paiement de la vente de " + p.getName() + " en erreur ("
+                    + (paye ? "versé quand même" : "non versé") + ")", e);
         }
         long argent = System.nanoTime() - t0;
         if (!paye) {
@@ -199,7 +209,12 @@ public final class Ventes {
             plugin.getLogger().warning("Vente de " + p.getName() + " refusée par l'économie (" + Montants.nombre(net) + ") : objets rendus");
             return new Bilan(Statut.PAIEMENT_REFUSE, 0, 0, 0, null, List.of(), 0);
         }
-        noter(p, panier, canal);
+        try {
+            noter(p, panier, canal);
+        } catch (RuntimeException e) {
+            // payé et retiré : la vente est faite, seul son suivi a échoué
+            plugin.getLogger().log(java.util.logging.Level.SEVERE, "Suivi de la vente de " + p.getName() + " en erreur", e);
+        }
         return new Bilan(Statut.OK, quantite, net, brut, net < brut - 0.004 ? app : null, panier.groupes, argent);
     }
 

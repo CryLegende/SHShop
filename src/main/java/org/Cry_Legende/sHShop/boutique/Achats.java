@@ -65,12 +65,14 @@ public final class Achats {
     /** Ce que « Remplir l'inventaire » achèterait : autant que la place de l'inventaire porté et l'argent le permettent. */
     public int quantiteRemplir(Player p, EtatPrix etat, Article a) {
         double unite = unite(p, etat, a);
-        if (unite <= 0) {
+        if (unite < 0) {
             return 0;
         }
         long q = Math.min(plugin.reglages().remplirMaximum, placeInventaire(p, a.prototype()));
         double solde = plugin.economie().solde(p);
-        q = Math.min(q, (long) Math.floor(solde / unite));
+        if (unite > 0) {
+            q = Math.min(q, (long) Math.floor(solde / unite));
+        }
         while (q > 0 && MoteurPrix.total(unite, q) > solde) {
             q--;
         }
@@ -86,6 +88,9 @@ public final class Achats {
             return new Resultat(Statut.ECONOMIE_ABSENTE, 0, 0);
         }
         double unite = unite(p, etat, a);
+        if (unite < 0) {
+            return new Resultat(Statut.IMPOSSIBLE, 0, 0);
+        }
         double total = MoteurPrix.total(unite, quantite);
         if (!eco.a(p, total)) {
             return new Resultat(Statut.PAS_ARGENT, quantite, total);
@@ -94,12 +99,15 @@ public final class Achats {
         if (place(p, proto) < quantite) {
             return new Resultat(Statut.PAS_DE_PLACE, quantite, total);
         }
+        double avant = eco.solde(p);
         boolean preleve;
         try {
             preleve = eco.prelever(p, total);
         } catch (RuntimeException e) {
-            plugin.getLogger().log(Level.SEVERE, "Prélèvement de l'achat de " + p.getName() + " en erreur", e);
-            preleve = false;
+            // l'économie a levé : le solde dit si l'argent est parti
+            preleve = eco.solde(p) <= avant - total + 0.005;
+            plugin.getLogger().log(Level.SEVERE, "Prélèvement de l'achat de " + p.getName() + " en erreur ("
+                    + (preleve ? "prélevé quand même" : "non prélevé") + ")", e);
         }
         if (!preleve) {
             return new Resultat(Statut.ERREUR, quantite, total);
