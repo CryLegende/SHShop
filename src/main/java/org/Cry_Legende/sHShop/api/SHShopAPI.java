@@ -38,4 +38,10 @@ public interface SHShopAPI {
      * Sûr depuis tout fil, ne bloque jamais.
      */
     void annulerVente(OfflinePlayer joueur, ItemStack objet, int quantite, double montantBrut, double montantVerse, String canal);
+
+    /**
+     * Cet objet est un bâton de vente de la boutique, dans son format actuel ou un format plus ancien encore en
+     * circulation : un clic droit avec lui sur un conteneur le vend. Sûr depuis tout fil.
+     */
+    boolean estUnBaton(@Nullable ItemStack objet);
 }

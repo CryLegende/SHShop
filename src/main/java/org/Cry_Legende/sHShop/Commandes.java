@@ -1,5 +1,8 @@
 package org.Cry_Legende.sHShop;
 
+import org.Cry_Legende.sHShop.batons.Baton;
+import org.Cry_Legende.sHShop.batons.Batons;
+import org.Cry_Legende.sHShop.batons.ObjetsBatons;
 import org.Cry_Legende.sHShop.catalogue.Article;
 import org.Cry_Legende.sHShop.catalogue.Catalogue;
 import org.Cry_Legende.sHShop.catalogue.Categorie;
@@ -32,7 +35,7 @@ import java.util.Map;
 /** /shop, /vendre (et /sell), /rachat et /shshop. */
 final class Commandes implements TabExecutor {
 
-    private static final List<String> ADMIN = List.of("reload", "journal", "stats", "marche", "prix", "evenement", "top");
+    private static final List<String> ADMIN = List.of("reload", "journal", "stats", "marche", "prix", "evenement", "top", "baton");
     private static final List<String> VENDRE = List.of("tout", "pages", "main", "maintout");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM HH:mm");
 
@@ -190,7 +193,69 @@ final class Commandes implements TabExecutor {
             case "marche" -> marche(s, a);
             case "prix" -> prix(s, a);
             case "evenement" -> evenement(s, a);
+            case "baton" -> baton(s, a);
             default -> top(s);
+        }
+    }
+
+    // ------------------------------------------------------------------ /shshop baton
+
+    private void baton(CommandSender s, String[] a) {
+        Batons b = plugin.batons();
+        String action = a.length < 2 ? "" : a[1].toLowerCase(Locale.ROOT);
+        switch (action) {
+            case "list", "liste" -> {
+                List<Baton> tous = b.objets().config().tous();
+                if (tous.isEmpty()) {
+                    t().envoyer(s, "admin.baton.aucun");
+                    return;
+                }
+                t().envoyer(s, "admin.baton.titre", "nombre", String.valueOf(tous.size()));
+                for (Baton x : tous) {
+                    t().envoyer(s, "admin.baton.ligne", "baton", x.id(), "nom", x.remplir(x.nom(), x.utilisations(),
+                                    ObjetsBatons.multiplicateur(x.multiplicateur())), "multiplicateur", ObjetsBatons.multiplicateur(x.multiplicateur()),
+                            "utilisations", String.valueOf(x.utilisations()), "materiau", x.materiau().name());
+                }
+                List<String> autres = b.conteneursEnregistres();
+                t().envoyer(s, "admin.baton.conteneurs", "plugins", autres.isEmpty() ? t().texte("admin.baton.aucun-plugin") : String.join(", ", autres));
+            }
+            case "give", "donner" -> {
+                if (a.length < 4) {
+                    t().envoyer(s, "admin.baton.usage");
+                    return;
+                }
+                Player cible = Bukkit.getPlayerExact(a[2]);
+                if (cible == null) {
+                    t().envoyer(s, "admin.baton.hors-ligne", "joueur", a[2]);
+                    return;
+                }
+                Baton x = b.objets().config().baton(a[3]);
+                if (x == null) {
+                    t().envoyer(s, "admin.baton.inconnu", "baton", a[3]);
+                    return;
+                }
+                int quantite = 1;
+                int utilisations = x.utilisations();
+                try {
+                    if (a.length >= 5) {
+                        quantite = Integer.parseInt(a[4]);
+                    }
+                    if (a.length >= 6) {
+                        utilisations = Integer.parseInt(a[5]);
+                    }
+                } catch (NumberFormatException e) {
+                    t().envoyer(s, "admin.baton.nombre", "texte", a.length >= 6 ? a[4] + " " + a[5] : a[4]);
+                    return;
+                }
+                if (quantite < 1 || quantite > 64 || utilisations < 1) {
+                    t().envoyer(s, "admin.baton.nombre", "texte", quantite + " " + utilisations);
+                    return;
+                }
+                b.donner(cible, x, quantite, utilisations);
+                t().envoyer(s, "admin.baton.donne", "quantite", String.valueOf(quantite), "baton", x.id(), "joueur", cible.getName(),
+                        "utilisations", String.valueOf(utilisations));
+            }
+            default -> t().envoyer(s, "admin.baton.usage");
         }
     }
 
@@ -265,11 +330,16 @@ final class Commandes implements TabExecutor {
 
     private void couts(CommandSender s) {
         long[] m = plugin.ventes().medianes();
-        long np = plugin.api().prixNombre.sum();
+        long np = plugin.apiInterne().prixNombre.sum();
         String tout = m == null ? "-" : Montants.nombre(Math.round(m[0] / 10.0) / 100.0);
         String argent = m == null ? "-" : Montants.nombre(Math.round(m[1] / 10.0) / 100.0);
-        String prix = np == 0 ? "-" : String.valueOf(Math.round(plugin.api().prixNanos.sum() / (double) np));
+        String prix = np == 0 ? "-" : String.valueOf(Math.round(plugin.apiInterne().prixNanos.sum() / (double) np));
         t().envoyer(s, "admin.stats.couts", "tout", tout, "argent", argent, "nombre", m == null ? "0" : String.valueOf(m[2]), "prix", prix);
+        long[] b = plugin.batons().mediane();
+        if (b != null) {
+            t().envoyer(s, "admin.stats.couts-baton", "baton", Montants.nombre(Math.round(b[0] / 10_000.0) / 100.0),
+                    "nombre", String.valueOf(b[1]));
+        }
     }
 
     private String nomArticle(String cle) {
@@ -499,6 +569,12 @@ final class Commandes implements TabExecutor {
                 plugin.fichiers().evenements().liste().forEach(e -> choix.add(e.id()));
             } else if (a.length == 2 && a[0].equalsIgnoreCase("marche") && s.hasPermission("shshop.admin.marche")) {
                 plugin.prix().etat().catalogue.articles().forEach(x -> choix.add(x.cle));
+            } else if (a.length == 2 && a[0].equalsIgnoreCase("baton") && s.hasPermission("shshop.admin.baton")) {
+                choix.addAll(List.of("list", "give"));
+            } else if (a.length == 3 && a[0].equalsIgnoreCase("baton") && a[1].equalsIgnoreCase("give") && s.hasPermission("shshop.admin.baton")) {
+                Bukkit.getOnlinePlayers().forEach(p -> choix.add(p.getName()));
+            } else if (a.length == 4 && a[0].equalsIgnoreCase("baton") && a[1].equalsIgnoreCase("give") && s.hasPermission("shshop.admin.baton")) {
+                plugin.batons().objets().config().tous().forEach(x -> choix.add(x.id()));
             } else if (a.length == 2 && a[0].equalsIgnoreCase("prix") && s.hasPermission("shshop.admin.prix")) {
                 choix.add("main");
                 plugin.prix().etat().catalogue.articles().forEach(x -> choix.add(x.materiau.name().toLowerCase(Locale.ROOT)));

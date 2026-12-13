@@ -4,7 +4,7 @@
 
 # SHShop
 
-*Boutique du serveur : menus d'achat et de vente, /vendre, menu de dépôt, rachat des ventes, cours du marché et évènements de prix.*
+*Boutique du serveur : menus d'achat et de vente, /vendre, menu de dépôt, bâtons de vente, rachat des ventes, cours du marché et évènements de prix.*
 
 <img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
 
@@ -14,9 +14,9 @@
 
 ## Présentation
 
-La boutique du serveur. Les joueurs achètent et vendent par les menus de `/shop` (une catégorie par fichier), vendent leur inventaire en une commande (`/vendre tout`, `/vendre pages`, `/vendre main`), déposent leurs objets dans le menu de `/vendre` pour voir leur prix avant de vendre, et rachètent leurs ventes récentes avec `/rachat`. Le staff règle tout dans les fichiers : catégories, prix, menus, textes, sons, évènements de prix, cours du marché et barème.
+La boutique du serveur. Les joueurs achètent et vendent par les menus de `/shop` (une catégorie par fichier), vendent leur inventaire en une commande (`/vendre tout`, `/vendre pages`, `/vendre main`), déposent leurs objets dans le menu de `/vendre` pour voir leur prix avant de vendre, vendent le contenu d'un coffre d'un clic avec un bâton de vente, et rachètent leurs ventes récentes avec `/rachat`. Le staff règle tout dans les fichiers : catégories, prix, menus, textes, sons, évènements de prix, cours du marché, barème et bâtons.
 
-Prévu pour : **Opale** (pas encore installé).
+Utilisé sur : **Opale**.
 
 ## Prix
 
@@ -44,6 +44,17 @@ Un objet de l'inventaire se vend s'il correspond à un article : même objet et 
 - Rachat (`/rachat`) : les ventes de la dernière heure, regroupées par objet identique, rachetables au prix touché.
 - Recherche : un bouton du menu principal demande le nom d'un objet (français, anglais ou identifiant, fautes de frappe comprises) et montre les articles de toutes les catégories qui lui ressemblent.
 
+## Bâtons de vente
+
+Un clic droit avec un bâton sur un conteneur vend tout ce qui s'y vend, au prix du joueur fois le multiplicateur du bâton ; le barème s'applique ensuite comme pour `/vendre`. Chaque vente qui rapporte quelque chose use le bâton d'une utilisation (aucune en créatif) ; à 0, il casse.
+
+- **Bâtons** (`batons.yml`) : id, multiplicateur, utilisations, matériau, nom, description (`{utilisations}`, `{maximum}`, `{multiplicateur}`), éclat, modèle d'un pack de ressources. Un bâton dont `batons.yml` change l'apparence est refait à l'identique dans les inventaires et coffres (mêmes utilisations), au prochain passage : connexion, ouverture d'un conteneur, toutes les 30 s pour les joueurs en ligne. Un bâton d'un format plus ancien encore en circulation (id et utilisations à la racine de ses données) devient le bâton actuel de la même façon, ou dès qu'il sert.
+- **Conteneurs** : ceux de la liste `conteneurs` (coffre, coffre piégé, tonneau, boîte de Shulker ; un grand coffre en entier), et ceux d'autres plugins qui enregistrent le service `ConteneurVente` (coffres à pages, réserves de shops).
+- **Confirmation** (`confirmation`) : le premier clic sur un conteneur montre le prix de son contenu (le conteneur s'ouvre comme d'habitude), un second clic sur le même dans le délai le vend.
+- **Protections** (`protections`) : le clic est rejoué aux seuls écouteurs des plugins listés (îles, régions) ; s'ils refusent le bloc au joueur, il ne vend rien.
+- **Une vente** : les piles qui se vendent sont retirées du conteneur pendant sa lecture, sous son verrou, puis la boutique paie en une fois ce qui a été retiré. Paiement refusé : la vente est annulée et les piles reviennent dans le conteneur. Un bâton posé dans le conteneur ne se vend jamais.
+- **Suivi** : chaque vente est notée dans le journal de la boutique (canal `baton`) et en une ligne dans les fichiers du staff (SHLogs, fichier `batons`). `/shshop stats` donne le coût médian d'une vente au bâton.
+
 ## Données
 
 Base MariaDB (`base-de-donnees` de `config.yml`), écrite par un seul fil, en lots, jamais depuis un fil de jeu :
@@ -59,8 +70,10 @@ Sans base joignable, la boutique marche quand même : les écritures attendent e
 `org.Cry_Legende.sHShop.api.SHShopAPI`, par le ServicesManager ou `SHShopAPI.get()`, sûre depuis n'importe quel fil :
 
 - `prixVente(joueur, objet)` / `prixAchat(joueur, objet)` : prix d'une unité pour ce joueur, `-1` si l'objet ne se vend ou ne s'achète pas. Joueur absent : sans modificateur ni contrôle des permissions d'article et de catégorie.
-- `declarerVente(joueur, objet, quantité, montantBrut, canal)` : une vente payée par un autre plugin (bâton de vente, coffres) ; applique le barème, compte la vente et renvoie le montant à verser (`montantBrut` tel quel quand le barème est coupé).
+- `declarerVente(joueur, objet, quantité, montantBrut, canal)` : une vente payée par un autre plugin (vente automatique des coffres) ; applique le barème, compte la vente et renvoie le montant à verser (`montantBrut` tel quel quand le barème est coupé).
 - `annulerVente(joueur, objet, quantité, montantBrut, montantVersé, canal)` : retire une vente déclarée que l'appelant n'a pas pu payer.
+- `estUnBaton(objet)` : l'objet est un bâton de vente (format actuel ou plus ancien).
+- `ConteneurVente` : un plugin ajoute ses conteneurs aux bâtons de vente en enregistrant ce service (`ServicesManager`) ; la boutique lui demande les piles qui se vendent, qu'il retire sous son verrou, et ce qu'il faut remettre si le paiement échoue.
 - Évènements Bukkit `SHShopVenteEvent` et `SHShopAchatEvent` après chaque transaction de la boutique.
 
 Placeholders : `%shshop_prix_vente_<MATERIAU>%`, `%shshop_prix_achat_<MATERIAU>%`, `%shshop_cours_<MATERIAU>%`, `%shshop_ventes%`, `%shshop_ventes_jour%`, `%shshop_evenement%`, `%shshop_top_<n>%`, `%shshop_top_<n>_nom%`, `%shshop_top_<n>_quantite%`, `%shshop_top_<n>_montant%` (aussi dans les menus de la boutique sans PlaceholderAPI).
@@ -68,7 +81,7 @@ Placeholders : `%shshop_prix_vente_<MATERIAU>%`, `%shshop_prix_achat_<MATERIAU>%
 ## Dépendances
 
 - Obligatoire : `Vault` (et une économie)
-- Optionnelles : `PlaceholderAPI`, `SHInventoryPages` (place dans les autres pages, `/vendre pages`), `ViaVersion` (version du client pour les dialogues)
+- Optionnelles : `PlaceholderAPI`, `SHInventoryPages` (place dans les autres pages, `/vendre pages`), `ViaVersion` (version du client pour les dialogues), `SHLogs` (une ligne par vente au bâton dans les fichiers du staff)
 - MariaDB pour les totaux, le journal et le cours du marché
 
 ## Commandes
@@ -84,11 +97,13 @@ Placeholders : `%shshop_prix_vente_<MATERIAU>%`, `%shshop_prix_achat_<MATERIAU>%
 | `/rachat [joueur]` | `/buyback` | Rachète vos ventes récentes ; avec un joueur, consulte les siennes. | `shshop.rachat`, `shshop.admin.rachat` |
 | `/shshop reload` | | Relit tous les fichiers ; un fichier illisible ne change rien et le message le nomme. | `shshop.admin.reload` |
 | `/shshop journal <joueur> [jours]` | | Dernières transactions d'un joueur. | `shshop.admin.journal` |
-| `/shshop stats [jours]` | | Ventes et achats par canal, articles les plus vendus, coût d'un `/vendre tout` (médiane des derniers, part du paiement) et d'un prix. | `shshop.admin.stats` |
+| `/shshop stats [jours]` | | Ventes et achats par canal, articles les plus vendus, coût d'un `/vendre tout` (médiane des derniers, part du paiement), d'une vente au bâton et d'un prix. | `shshop.admin.stats` |
 | `/shshop marche [article]` | | Cours du marché : les plus forts écarts, ou le détail d'un article. | `shshop.admin.marche` |
 | `/shshop prix <matériau\|main>` | | Prix d'un objet et le détail du calcul. | `shshop.admin.prix` |
 | `/shshop evenement list\|start <id> [durée]\|stop <id>` | | Évènements de prix. | `shshop.admin.evenement` |
 | `/shshop top` | | Classement des objets les plus vendus, valeurs exactes. | `shshop.admin.top` |
+| `/shshop baton give <joueur> <bâton> [quantité] [utilisations]` | `donner` | Donne des bâtons de vente à un joueur connecté (sans message pour lui), comme un `/give`. | `shshop.admin.baton` |
+| `/shshop baton list` | `liste` | Les bâtons de `batons.yml` et les plugins qui ajoutent leurs conteneurs. | `shshop.admin.baton` |
 
 `/shshop` marche aussi depuis la console. Sans argument, il rappelle les sous-commandes que l'on a le droit d'utiliser.
 
@@ -104,6 +119,7 @@ Placeholders : `%shshop_prix_vente_<MATERIAU>%`, `%shshop_prix_achat_<MATERIAU>%
 | `shshop.vendre.maintout` | `/vendre maintout`. | `op` |
 | `shshop.acheter.piles` | Bouton « Acheter plus » des menus d'achat. | `true` |
 | `shshop.rachat` | `/rachat`. | `true` |
+| `shshop.baton` | Vendre un conteneur avec un bâton de vente. | `true` |
 | `shshop.admin` | Toute l'administration (parent des permissions suivantes). | `op` |
 | `shshop.admin.reload` | `/shshop reload`. | `op` |
 | `shshop.admin.journal` | `/shshop journal`. | `op` |
@@ -113,6 +129,7 @@ Placeholders : `%shshop_prix_vente_<MATERIAU>%`, `%shshop_prix_achat_<MATERIAU>%
 | `shshop.admin.evenement` | `/shshop evenement`. | `op` |
 | `shshop.admin.top` | `/shshop top`. | `op` |
 | `shshop.admin.rachat` | Consulter le rachat d'un autre joueur. | `op` |
+| `shshop.admin.baton` | `/shshop baton`. | `op` |
 
 ## Configuration
 
@@ -124,6 +141,7 @@ plugins/SHShop/
 ├── <a href="src/main/resources/messages.yml">messages.yml</a>      textes du chat
 ├── <a href="src/main/resources/menu.yml">menu.yml</a>          menu principal, boutons communs, quantité, piles, dépôt, rachat, recherche
 ├── <a href="src/main/resources/evenements.yml">evenements.yml</a>    évènements de prix
+├── <a href="src/main/resources/batons.yml">batons.yml</a>        bâtons de vente (réglages et liste)
 ├── categories/       une catégorie par fichier (/shop &lt;id&gt;)
 │   ├── <a href="src/main/resources/categories/blocs.yml">blocs.yml</a>     format complet en tête du fichier
 │   └── <a href="src/main/resources/categories/agriculture.yml">agriculture.yml</a>

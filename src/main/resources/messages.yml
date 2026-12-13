@@ -142,8 +142,8 @@ lore:
 admin:
   # {sous-commandes} que l'expéditeur peut utiliser
   usage: "{prefixe}Utilisation : &e/shshop <{sous-commandes}>&7."
-  # {categories} {articles} {evenements} {avertissements}
-  reload-ok: "&7&l« &a&lSH &8&l» &7Fichiers &arechargés &7: &a{categories} &7catégories, &a{articles} &7articles, &a{evenements} &7évènements{avertissements}."
+  # {categories} {articles} {evenements} {batons} {avertissements}
+  reload-ok: "&7&l« &a&lSH &8&l» &7Fichiers &arechargés &7: &a{categories} &7catégories, &a{articles} &7articles, &a{evenements} &7évènements, &a{batons} &7bâtons{avertissements}."
   # {n}
   reload-avertissements: " &8(&e{n} avertissement(s) dans la console&8)"
   # {fichier} {erreur}
@@ -170,6 +170,9 @@ admin:
     # {tout} (médiane des 64 derniers /vendre tout, paiement compris, en µs), {argent} (dont le paiement), {nombre} (depuis le
     # démarrage), {prix} (ns moyens d'un prix demandé par un autre plugin)
     couts: "&8• &7Coût : &e{tout} µs &7par /vendre tout (médiane, dont &e{argent} µs &7de paiement ; {nombre} depuis le démarrage), &e{prix} ns &7par prix"
+    # {baton} (médiane des 64 dernières ventes au bâton, en ms, retrait du conteneur et paiement compris), {nombre} (depuis le
+    # démarrage)
+    couts-baton: "&8• &7Bâton de vente : &e{baton} ms &7par vente (médiane ; {nombre} depuis le démarrage)"
   marche:
     coupe: "{prefixe}Le cours du marché est &ccoupé &7(marche.actif)."
     # {nombre}
@@ -215,3 +218,44 @@ admin:
     # {rang} {objet} {article} {quantite} {montant}
     ligne: "&8• &e{rang}. &f{objet} &8({article}) &7: &e{quantite} &7vendus, &e{montant} &7SHC"
     vide: "{prefixe}Aucune vente enregistrée pour le moment."
+  baton:
+    usage: "{prefixe}Utilisation : &e/shshop baton <list|give <joueur> <bâton> [quantité] [utilisations]>&7."
+    aucun: "{prefixe}Aucun bâton dans batons.yml."
+    # {nombre}
+    titre: "{prefixe}Bâtons de vente : &e{nombre}&7."
+    # {baton} {nom} {multiplicateur} {utilisations} {materiau}
+    ligne: "&8• &f{baton} &7: {nom} &8(x{multiplicateur}, {utilisations} utilisations)"
+    # Plugins qui ajoutent leurs conteneurs (coffres à pages, réserves de shops) : {plugins}
+    conteneurs: "&8• &7Conteneurs ajoutés par &e{plugins}"
+    aucun-plugin: "aucun plugin"
+    # {joueur}
+    hors-ligne: "{prefixe}&c{joueur} &7n'est pas connecté."
+    # {baton}
+    inconnu: "{prefixe}Bâton inconnu : &c{baton}&7, voir [/shshop baton list]."
+    # {texte}
+    nombre: "{prefixe}Nombre illisible : &c{texte}&7 (quantité de 1 à 64, utilisations à partir de 1)."
+    # {quantite} {baton} {joueur} {utilisations}
+    donne: "{prefixe}&a{quantite} &7bâton(s) &a{baton} &7donné(s) à &a{joueur} &7({utilisations} utilisations)."
+
+# Bâtons de vente (batons.yml)
+batons:
+  # Vente faite : {montant}, {multiplicateur} (texte « multiplicateur » ci-dessous, vide pour un bâton x1), {utilisations}
+  # (utilisations restantes du bâton)
+  vendu: "&7&l« &a&lSH &8&l» &7Contenu du coffre vendu{multiplicateur} &8• &a+{montant} SHCoins &7(/money)"
+  # {valeur} : le multiplicateur du bâton (« 1,30 »)
+  multiplicateur: " (x{valeur} multiplicateur)"
+  # Premier clic sur un conteneur (confirmation de batons.yml) : {montant} (prix de son contenu, multiplicateur compris),
+  # {multiplicateur}
+  confirmation: "&7&l« &e&lSH &8&l» &7Cliquez à nouveau sur le même coffre pour confirmer la vente de son contenu pour &e{montant} SHCoins"
+  rien: "&7&l« &e&lSH &8&l» &7Aucun item ne peut être vendu"
+  pas-un-conteneur: "&7&l« &c&lSH &8&l» &7Vous ne pouvez vendre des items qu'à l'intérieur d'un coffre."
+  # Coffre ouvert par un autre joueur au moment du clic : rien n'est vendu
+  ouvert: "&7&l« &e&lSH &8&l» &7Ce coffre est &eouvert &7par un joueur, réessayez quand il l'aura fermé."
+  # Paiement refusé ou erreur : les objets restent dans le conteneur
+  erreur: "&7&l« &c&lSH &8&l» &7La vente a été &cinterrompue&7, rien n'a été retiré du coffre."
+  # Ligne de chaque vente dans les fichiers du staff (journal de batons.yml) : {joueur} {conteneur} {monde} {x} {y} {z}
+  # {baton} {multiplicateur} {objets} (les plus gros lots, « 2 651 Pierre, 160 Côtelette de porc crue ») {montant}
+  # {utilisations} (restantes). Vide : aucune ligne.
+  journal: "{joueur} -> vend {conteneur} en {monde} {x} {y} {z} au bâton {baton} (x{multiplicateur}) : {objets} pour {montant} SHCoins, {utilisations} utilisation(s) restante(s)"
+  # Ajouté à {objets} quand la vente a plus de lots que journal.objets-max : {nombre}
+  journal-autres: " et {nombre} autre(s)"

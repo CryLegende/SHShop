@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHShop;
 
+import org.Cry_Legende.sHShop.batons.ConfigBatons;
 import org.Cry_Legende.sHShop.catalogue.Catalogue;
 import org.Cry_Legende.sHShop.catalogue.ChargeurCatalogue;
 import org.Cry_Legende.sHShop.menus.ConfigMenus;
@@ -23,7 +24,7 @@ import java.util.Set;
  * nommant : au rechargement, l'ancienne configuration reste en place.
  */
 public record Fichiers(YamlConfiguration config, Reglages reglages, Textes textes, ConfigMenus menus, Evenements evenements,
-                       Catalogue catalogue, List<String> avertissements) {
+                       Catalogue catalogue, ConfigBatons batons, List<String> avertissements) {
 
     /** Un fichier qui n'a pas pu être lu. */
     public static final class Erreur extends Exception {
@@ -65,7 +66,9 @@ public record Fichiers(YamlConfiguration config, Reglages reglages, Textes texte
             }
         }
         avert.addAll(r.avertissements());
-        return new Fichiers(config, reglages, textes, menus, evenements, r.catalogue(), List.copyOf(avert));
+        ConfigBatons batons = ConfigBatons.lire(charger(plugin, "batons.yml", "batons"), plugin.getLogger(), avert::add,
+                Fichiers::objetValide, Material::isBlock);
+        return new Fichiers(config, reglages, textes, menus, evenements, r.catalogue(), batons, List.copyOf(avert));
     }
 
     private static YamlConfiguration charger(SHShop plugin, String nom, String... contenus) throws Erreur {

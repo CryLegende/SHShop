@@ -1,9 +1,10 @@
 # ======================================================================== #
 # SHShop : la boutique du serveur.
 #
-# Menus d'achat et de vente (/shop), ventes rapides (/vendre), menu de dépôt (/vendre seul), rachat des ventes
-# récentes (/rachat), classement des objets les plus vendus, cours du marché, évènements de prix et barème des
-# ventes. Un seul calcul des prix sert aux menus, à /vendre et aux autres plugins (API) :
+# Menus d'achat et de vente (/shop), ventes rapides (/vendre), menu de dépôt (/vendre seul), bâtons de vente (clic
+# droit sur un coffre), rachat des ventes récentes (/rachat), classement des objets les plus vendus, cours du marché,
+# évènements de prix et barème des ventes. Un seul calcul des prix sert aux menus, à /vendre, aux bâtons et aux
+# autres plugins (API) :
 #   prix d'une unité = prix de base × modificateur de permission × évènements actifs × cours du marché
 #   à la vente, le barème du joueur s'applique ensuite sur ce qu'il a vendu dans la journée.
 #
@@ -15,6 +16,7 @@
 #   categories/      une catégorie par fichier, l'id est le nom du fichier (/shop <id>) ; format en tête de chaque
 #                    fichier d'exemple
 #   evenements.yml   évènements de prix
+#   batons.yml       bâtons de vente : réglages et liste des bâtons (son en-tête explique tout)
 #   donnees/         compteur de ventes, classement, rachats, cours du marché, évènements lancés à la main (écrits par
 #                    le plugin, ne pas modifier)
 #   reprise/         fichiers repris une seule fois au démarrage puis renommés en .importe : ventes.yml (compteur,
@@ -41,7 +43,9 @@
 #   /shshop evenement start <id> [durée]   lance un évènement (durée : 30m, 2h, 1j ; sans durée, jusqu'à stop)
 #   /shshop evenement stop <id>       arrête un évènement (un évènement daté reste arrêté jusqu'à sa date de fin)
 #   /shshop top                       classement des objets les plus vendus, valeurs exactes
-#   /shshop marche, prix, evenement, top et reload marchent aussi depuis la console.
+#   /shshop baton give <joueur> <bâton> [quantité] [utilisations]   donne des bâtons de vente (joueur connecté)
+#   /shshop baton list                les bâtons de vente et les plugins qui ajoutent leurs conteneurs
+#   /shshop marche, prix, evenement, top, baton et reload marchent aussi depuis la console.
 #
 # Permissions :
 #   shshop.use               /shop (tous par défaut)
@@ -52,8 +56,9 @@
 #   shshop.vendre.maintout   /vendre maintout (op par défaut : à donner aux grades)
 #   shshop.acheter.piles     bouton « Acheter plus » (achat par piles) des menus d'achat (tous)
 #   shshop.rachat            /rachat (tous)
+#   shshop.baton             vendre un conteneur avec un bâton de vente (tous)
 #   shshop.admin             toute l'administration (op), parent de shshop.admin.reload, .journal, .stats,
-#                            .marche, .prix, .evenement, .top et .rachat (voir le rachat d'un joueur)
+#                            .marche, .prix, .evenement, .top, .rachat (voir le rachat d'un joueur) et .baton
 #   Une catégorie ou un article peut demander sa propre permission (clé permission de son fichier).
 #
 # Placeholders (PlaceholderAPI, et dans tous les menus de la boutique même sans lui) :
@@ -70,11 +75,14 @@
 #   prixVente(joueur, objet) / prixAchat(joueur, objet) : prix d'une unité pour ce joueur, -1 si l'objet ne se vend
 #     ou ne s'achète pas. Joueur null ou hors ligne : sans modificateur de permission ni contrôle des permissions
 #     d'article et de catégorie (le coffre d'un propriétaire absent vend aussi un article réservé). Sûr depuis tout fil.
-#   declarerVente(joueur, objet, quantité, montant brut, canal) : une vente payée par un autre plugin (bâton de
-#     vente, coffres) ; applique le barème, compte la vente et renvoie le montant à verser (le montant brut tel quel
-#     quand le barème est coupé).
+#   declarerVente(joueur, objet, quantité, montant brut, canal) : une vente payée par un autre plugin (vente
+#     automatique des coffres) ; applique le barème, compte la vente et renvoie le montant à verser (le montant brut
+#     tel quel quand le barème est coupé).
 #   annulerVente(joueur, objet, quantité, montant brut, montant versé, canal) : retire une vente déclarée que
 #     l'appelant n'a finalement pas pu payer.
+#   estUnBaton(objet) : l'objet est un bâton de vente (format actuel ou plus ancien).
+#   ConteneurVente : un plugin ajoute ses conteneurs aux bâtons de vente en enregistrant ce service (ServicesManager) ;
+#     la boutique lui demande les piles vendables et les retire sous son verrou.
 #   Évènements Bukkit SHShopVenteEvent et SHShopAchatEvent après chaque transaction de la boutique.
 # ======================================================================== #
 
@@ -246,7 +254,7 @@ modificateurs: []
 # Classement des objets les plus vendus (%shshop_top_<n>%), cumulé depuis le début
 classement:
   # Canaux comptés : menu (menus de la boutique), vendre (/vendre tout, pages, main, maintout), depot (menu de dépôt) ;
-  # une vente déclarée par un autre plugin a son propre canal (baton, coffre...)
+  # baton (bâtons de vente) ; une vente déclarée par un autre plugin a son propre canal (coffre...)
   canaux:
     - menu
     - vendre

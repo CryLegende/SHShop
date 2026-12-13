@@ -123,6 +123,11 @@ final class ApiShop implements SHShopAPI {
     }
 
     @Override
+    public boolean estUnBaton(ItemStack objet) {
+        return plugin.batons() != null && plugin.batons().objets().lire(objet) != null;
+    }
+
+    @Override
     public void annulerVente(OfflinePlayer joueur, ItemStack objet, int quantite, double montantBrut, double montantVerse, String canal) {
         if (joueur == null || objet == null || quantite <= 0 || !Double.isFinite(montantBrut) || !Double.isFinite(montantVerse)
                 || arreteSignale("une annulation de vente")) {

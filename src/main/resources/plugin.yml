@@ -3,11 +3,12 @@ version: '${project.version}'
 main: org.Cry_Legende.sHShop.SHShop
 api-version: '1.21'
 author: Cry_Legende
-description: "Boutique du serveur : menus d'achat et de vente, /vendre, menu de dépôt, rachat des ventes, cours du marché et évènements de prix."
+description: "Boutique du serveur : menus d'achat et de vente, /vendre, menu de dépôt, bâtons de vente, rachat des ventes, cours du marché et évènements de prix."
 # Vault : l'argent (obligatoire). PlaceholderAPI : placeholders dans les menus et %shshop_…%. SHInventoryPages : place
-# dans les autres pages à l'achat et /vendre pages. ViaVersion : version du client pour les dialogues.
+# dans les autres pages à l'achat et /vendre pages. ViaVersion : version du client pour les dialogues. SHLogs : une ligne
+# par vente au bâton dans les fichiers du staff.
 depend: [Vault]
-softdepend: [PlaceholderAPI, SHInventoryPages, ViaVersion]
+softdepend: [PlaceholderAPI, SHInventoryPages, ViaVersion, SHLogs]
 # Avant EssentialsX, qui déclare aussi /sell : celle de la boutique reste la commande sans préfixe.
 loadbefore: [Essentials]
 # Chargées par Paper dans le classloader du plugin : le serveur n'embarque que les pilotes MySQL et SQLite.
@@ -33,7 +34,7 @@ commands:
     aliases: [buyback]
   shshop:
     description: Administration de la boutique.
-    usage: /<command> <reload|journal|stats|marche|prix|evenement|top>
+    usage: /<command> <reload|journal|stats|marche|prix|evenement|top|baton>
 
 permissions:
   shshop.use:
@@ -60,6 +61,9 @@ permissions:
   shshop.rachat:
     description: Racheter ses ventes récentes (/rachat).
     default: true
+  shshop.baton:
+    description: Vendre le contenu d'un conteneur avec un bâton de vente.
+    default: true
   shshop.admin:
     description: Toute l'administration de la boutique.
     default: op
@@ -72,6 +76,7 @@ permissions:
       shshop.admin.evenement: true
       shshop.admin.top: true
       shshop.admin.rachat: true
+      shshop.admin.baton: true
   shshop.admin.reload:
     description: Relire tous les fichiers (/shshop reload).
     default: op
@@ -95,4 +100,7 @@ permissions:
     default: op
   shshop.admin.rachat:
     description: Consulter le menu de rachat d'un autre joueur (/rachat <joueur>).
+    default: op
+  shshop.admin.baton:
+    description: Donner des bâtons de vente et les lister (/shshop baton).
     default: op

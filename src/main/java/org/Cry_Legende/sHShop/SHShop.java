@@ -2,6 +2,7 @@ package org.Cry_Legende.sHShop;
 
 import org.Cry_Legende.sHShop.api.Acces;
 import org.Cry_Legende.sHShop.api.SHShopAPI;
+import org.Cry_Legende.sHShop.batons.Batons;
 import org.Cry_Legende.sHShop.boutique.Achats;
 import org.Cry_Legende.sHShop.boutique.Actions;
 import org.Cry_Legende.sHShop.boutique.Economie;
@@ -71,6 +72,7 @@ public final class SHShop extends JavaPlugin implements Listener {
     private Saisies saisies;
     private DialogBlindness aveuglement;
     private ApiShop api;
+    private Batons batons;
     private Placeholders placeholders;
     private volatile boolean papi;
     private Object expansion;
@@ -145,6 +147,7 @@ public final class SHShop extends JavaPlugin implements Listener {
         api = new ApiShop(this);
         getServer().getServicesManager().register(SHShopAPI.class, api, this, ServicePriority.Normal);
         Acces.definir(api);
+        batons = new Batons(this, fichiers.batons());
 
         getServer().getScheduler().runTaskTimerAsynchronously(this, this::surveillerEvenements, 200L, 200L);
         getServer().getScheduler().runTaskTimerAsynchronously(this, () -> {
@@ -175,11 +178,15 @@ public final class SHShop extends JavaPlugin implements Listener {
         }
         getServer().getScheduler().runTaskTimer(this, menus::rafraichirRachats, 20L, 20L);
         getLogger().info(fichiers.catalogue().categories().size() + " catégorie(s), " + fichiers.catalogue().articles().size()
-                + " article(s), " + fichiers.evenements().liste().size() + " évènement(s) de prix.");
+                + " article(s), " + fichiers.evenements().liste().size() + " évènement(s) de prix, " + fichiers.batons().tous().size()
+                + " bâton(s) de vente.");
     }
 
     @Override
     public void onDisable() {
+        if (batons != null) {
+            batons.arreter();
+        }
         if (api != null) {
             api.arreter();
         }
@@ -381,10 +388,12 @@ public final class SHShop extends JavaPlugin implements Listener {
         rachats.regler(r.rachatMinutes, r.rachatEntrees, r.rachatIgnores);
         reconstruirePrix();
         aveuglement.setEnabled(r.aveugler);
+        batons.regler(f.batons());
         liens();
         avertir(f.avertissements());
         f.textes().envoyer(s, "admin.reload-ok", "categories", String.valueOf(f.catalogue().categories().size()),
                 "articles", String.valueOf(f.catalogue().articles().size()), "evenements", String.valueOf(f.evenements().liste().size()),
+                "batons", String.valueOf(f.batons().tous().size()),
                 "avertissements", f.avertissements().isEmpty() ? "" : f.textes().texte("admin.reload-avertissements", "n",
                         String.valueOf(f.avertissements().size())));
         if (!memeSection(avant.reglages().base, r.base) || avant.reglages().baseActive != r.baseActive) {
@@ -553,8 +562,18 @@ public final class SHShop extends JavaPlugin implements Listener {
         return placeholders;
     }
 
-    ApiShop api() {
+    /** L'API de la boutique (prix, ventes déclarées) telle que les autres plugins la voient. */
+    public SHShopAPI api() {
         return api;
+    }
+
+    ApiShop apiInterne() {
+        return api;
+    }
+
+    /** Les bâtons de vente (null avant le démarrage). */
+    public Batons batons() {
+        return batons;
     }
 
     public boolean papi() {

@@ -1,0 +1,98 @@
+# ======================================================================== #
+# SHShop, bâtons de vente
+#
+# Un clic droit avec un bâton sur un conteneur vend tout ce qui s'y vend à la boutique, au prix du joueur (permissions,
+# évènements, cours), fois le multiplicateur du bâton ; le barème du joueur s'applique ensuite, comme pour /vendre. Le
+# bâton perd une utilisation par vente qui rapporte quelque chose (aucune en créatif) et casse à 0. Un bâton posé dans
+# le conteneur ne se vend jamais.
+#
+# Conteneurs : ceux de la liste « conteneurs » ci-dessous (coffre posé, grand coffre en entier), et ceux que d'autres
+# plugins ajoutent (coffres à pages, réserves des shops de joueurs) ; /shshop baton list dit lesquels.
+#
+# Une vente : les piles qui se vendent sont retirées du conteneur pendant sa lecture, puis la boutique paie en une fois.
+# Paiement refusé : tout revient dans le conteneur. Chaque vente est notée dans le journal de la boutique (canal
+# « baton » de /shshop journal et /shshop stats) et en une ligne dans les fichiers du staff (journal ci-dessous). Le
+# journal de l'argent (SHMoney) la range dans sa source « Bâton de vente ».
+#
+# Les bâtons déjà donnés suivent ce fichier : changer le nom, la description, l'éclat ou le modèle d'un bâton refait
+# ceux qui circulent (mêmes utilisations restantes) au prochain passage (connexion, ouverture d'un coffre, toutes les
+# 30 s pour les joueurs en ligne). Changer un matériau : ajoutez l'ancien à anciens-materiaux. Un bâton retiré de ce
+# fichier ne vend plus rien.
+#
+# Commandes (permission shshop.admin.baton, console comprise) :
+#   /shshop baton give <joueur> <bâton> [quantité] [utilisations]
+#                       donne des bâtons à un joueur connecté (sans message pour lui) ; ce qui ne tient pas dans son
+#                       inventaire est posé sur lui, comme un /give
+#   /shshop baton list  les bâtons de ce fichier et les plugins qui ajoutent leurs conteneurs
+#   /shshop reload      relit aussi ce fichier
+#
+# Permission des joueurs : shshop.baton (tous par défaut).
+# Textes : section batons de messages.yml.
+# ======================================================================== #
+
+# Confirmation : un premier clic sur un conteneur montre le prix de son contenu (le conteneur s'ouvre comme d'habitude),
+# un second clic sur le même conteneur dans le délai le vend.
+confirmation:
+  actif: true
+  delai-secondes: 10
+
+# Délai minimal entre deux clics d'un même joueur avec un bâton, en millisecondes (double clic)
+intervalle-ms: 150
+
+# Blocs du jeu vendus par un bâton (en plus des conteneurs des autres plugins)
+conteneurs:
+  - CHEST
+  - TRAPPED_CHEST
+  - BARREL
+  - SHULKER_BOX
+
+# Plugins de protection consultés avant une vente : le clic est rejoué à leurs seuls écouteurs (jusqu'à la priorité
+# NORMAL) ; s'ils refusent le bloc à ce joueur, il ne vend pas (et c'est eux qui le préviennent).
+protections:
+  - SuperiorSkyblock2
+  - WorldGuard
+
+# Mondes où un bâton ne vend rien (noms de dossier des mondes)
+mondes-interdits: []
+
+# Matériaux qu'ont eus des bâtons en circulation (quand vous changez celui d'un bâton) : ils sont encore reconnus et refaits
+anciens-materiaux: []
+
+# Ligne de chaque vente dans les fichiers du staff : SHLogs (plugins/SHLogs/SHShop/<mois>/<fichier>), sinon la console.
+journal:
+  # Nom du fichier ; vide : aucune ligne
+  fichier: batons
+  # Lots écrits au plus par ligne (les plus gros d'abord)
+  objets-max: 6
+
+# Les bâtons. La clé est l'id du bâton (/shshop baton give) et sa marque sur les objets donnés : ne la changez pas pour
+# un bâton déjà donné.
+#   multiplicateur  prix de vente du contenu multiplié par ce nombre (1 = prix de la boutique)
+#   utilisations    utilisations d'un bâton neuf
+#   materiau        objet du jeu (GOLDEN_HOE par défaut)
+#   nom, description  textes de l'objet : {utilisations} (restantes), {maximum} (d'un bâton neuf), {multiplicateur}
+#   brillant        reflet d'enchantement (vrai par défaut)
+#   modele          modèle d'objet d'un pack de ressources (« skyhand:baton »), vide pour celui du matériau
+batons:
+  baton_simple:
+    multiplicateur: 1
+    utilisations: 50
+    materiau: GOLDEN_HOE
+    nom: '&eBâton de vente'
+    description:
+      - '&7Multiplicateur &ex{multiplicateur}'
+      - '&7Utilisations &e{utilisations}&7/&e{maximum}'
+      - ''
+      - '&7Un clic droit sur un coffre vend son contenu.'
+    brillant: true
+  baton_or:
+    multiplicateur: 1.3
+    utilisations: 25
+    materiau: GOLDEN_HOE
+    nom: '&6Bâton de vente doré'
+    description:
+      - '&7Multiplicateur &6x{multiplicateur}'
+      - '&7Utilisations &6{utilisations}&7/&6{maximum}'
+      - ''
+      - '&7Un clic droit sur un coffre vend son contenu.'
+    brillant: true
