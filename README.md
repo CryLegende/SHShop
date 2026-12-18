@@ -70,7 +70,7 @@ Sans base joignable, la boutique marche quand même : les écritures attendent e
 `org.Cry_Legende.sHShop.api.SHShopAPI`, par le ServicesManager ou `SHShopAPI.get()`, sûre depuis n'importe quel fil :
 
 - `prixVente(joueur, objet)` / `prixAchat(joueur, objet)` : prix d'une unité pour ce joueur, `-1` si l'objet ne se vend ou ne s'achète pas. Joueur absent : sans modificateur ni contrôle des permissions d'article et de catégorie.
-- `declarerVente(joueur, objet, quantité, montantBrut, canal)` : une vente payée par un autre plugin (vente automatique des coffres) ; applique le barème, compte la vente et renvoie le montant à verser (`montantBrut` tel quel quand le barème est coupé).
+- `declarerVente(joueur, objet, quantité, montantBrut, canal)` : une vente payée par un autre plugin (vente automatique des coffres) ; applique le barème, compte la vente et renvoie le montant à verser (`montantBrut` tel quel quand le barème est coupé). Le nom noté au journal vient du joueur en ligne ou du cache des profils du serveur, jamais de son fichier de joueur (« ? » pour un joueur inconnu du cache).
 - `annulerVente(joueur, objet, quantité, montantBrut, montantVersé, canal)` : retire une vente déclarée que l'appelant n'a pas pu payer.
 - `estUnBaton(objet)` : l'objet est un bâton de vente (format actuel ou plus ancien).
 - `ConteneurVente` : un plugin ajoute ses conteneurs aux bâtons de vente en enregistrant ce service (`ServicesManager`) ; la boutique lui demande les piles qui se vendent, qu'il retire sous son verrou, et ce qu'il faut remettre si le paiement échoue.

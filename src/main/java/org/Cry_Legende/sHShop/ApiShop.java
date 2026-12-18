@@ -105,7 +105,7 @@ final class ApiShop implements SHShopAPI {
         TotauxJour.Application app = plugin.totaux().appliquer(uuid, brut, b);
         String cle = cle(objet);
         String c = canal(canal);
-        String nom = joueur.getName() == null ? "?" : joueur.getName();
+        String nom = NomsJoueurs.nom(joueur);
         plugin.journal().noter(new Journal.Mouvement(System.currentTimeMillis(), plugin.totaux().aujourdhui(), uuid, nom,
                 Journal.Type.VENTE, c, cle, objet.getType().name(), quantite, app.net(), brut, false));
         if (r.classementCanaux.contains(c)) {
@@ -139,7 +139,7 @@ final class ApiShop implements SHShopAPI {
         plugin.totaux().annuler(uuid, brut, verse);
         String cle = cle(objet);
         String c = canal(canal);
-        String nom = joueur.getName() == null ? "?" : joueur.getName();
+        String nom = NomsJoueurs.nom(joueur);
         plugin.journal().noter(new Journal.Mouvement(System.currentTimeMillis(), plugin.totaux().aujourdhui(), uuid, nom,
                 Journal.Type.VENTE, c, cle, objet.getType().name(), -quantite, -verse, -brut, false));
         if (plugin.reglages().classementCanaux.contains(c)) {
