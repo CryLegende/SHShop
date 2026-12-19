@@ -127,6 +127,42 @@ class PrixTest {
     }
 
     @Test
+    void prixSansEvenementPourLeBonusEtLePrixBarre() {
+        Article ble = article("agriculture", "wheat", 0, Material.WHEAT, 20, 2);
+        Catalogue c = catalogue(ble);
+        Evenements.EvenementPrix recoltes = new Evenements.EvenementPrix("r", "R", Set.of("agriculture"), Set.of(), Set.of(), 1.0, 1.4,
+                Long.MIN_VALUE, Long.MAX_VALUE, false);
+        EtatPrix e = EtatPrix.construire(c, List.of(recoltes), Map.of(), false, false, true, Set.of(), Set.of());
+        MoteurPrix m = new MoteurPrix(e);
+        double[] mods = m.modificateurs(null);
+        assertEquals(2.8, m.vente(e, ble, mods, true), EPS);
+        assertEquals(2, m.vente(e, ble, mods, false), EPS);
+        assertEquals(m.vente(e, ble, mods), m.vente(e, ble, mods, true), EPS);
+    }
+
+    @Test
+    void achatMoinsCherNeFaitJamaisVendrePlusCherQuOnAchete() {
+        // bâtisseurs : -15 % à l'achat ; un bloc acheté 10 et vendu 9 s'achète 8,50 : il se vend alors 8,50 au plus
+        Article brique = article("blocs", "bricks", 0, Material.BRICKS, 10, 9);
+        Catalogue c = catalogue(brique);
+        Evenements.EvenementPrix batisseurs = new Evenements.EvenementPrix("b", "B", Set.of("blocs"), Set.of(), Set.of(), 0.85, 1.0,
+                Long.MIN_VALUE, Long.MAX_VALUE, false);
+        EtatPrix e = EtatPrix.construire(c, List.of(batisseurs), Map.of(), false, false, true, Set.of(), Set.of());
+        MoteurPrix m = new MoteurPrix(e);
+        double[] mods = m.modificateurs(null);
+        assertEquals(8.5, m.achat(e, brique, mods), EPS);
+        assertTrue(m.vente(e, brique, mods) <= m.achat(e, brique, mods) + EPS);
+        // vente +40 % sur un objet acheté 2,50 et vendu 2 : 2,80 ramené à 2,50
+        Article ble = article("agriculture", "wheat", 0, Material.WHEAT, 2.5, 2);
+        Catalogue c2 = catalogue(ble);
+        Evenements.EvenementPrix recoltes = new Evenements.EvenementPrix("r", "R", Set.of("agriculture"), Set.of(), Set.of(), 1.0, 1.4,
+                Long.MIN_VALUE, Long.MAX_VALUE, false);
+        EtatPrix e2 = EtatPrix.construire(c2, List.of(recoltes), Map.of(), false, false, true, Set.of(), Set.of());
+        MoteurPrix m2 = new MoteurPrix(e2);
+        assertEquals(2.5, m2.vente(e2, ble, m2.modificateurs(null)), EPS);
+    }
+
+    @Test
     void prixRameneAZeroNeSeVendNiNeSAchete() {
         Article ble = article("agriculture", "wheat", 0, Material.WHEAT, 20, 2);
         Catalogue c = catalogue(ble);

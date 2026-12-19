@@ -30,6 +30,7 @@ final class MenuArticles extends MenuShop {
     private final Menus menus;
     private final Categorie categorie;
     private final String texteRecherche;
+    private final String titreModele;
     private final List<Article> resultats;
     private final int page;
     private final int pages;
@@ -39,10 +40,17 @@ final class MenuArticles extends MenuShop {
     private int caseSuivant = -1;
 
     MenuArticles(SHShop plugin, Menus menus, Player joueur, Categorie categorie, String texteRecherche, List<Article> resultats, int page) {
+        this(plugin, menus, joueur, categorie, texteRecherche, resultats, page, null);
+    }
+
+    /** {@code titreModele} : titre d'une liste d'articles autre qu'une recherche ({texte}, {page}) ; null = recherche. */
+    MenuArticles(SHShop plugin, Menus menus, Player joueur, Categorie categorie, String texteRecherche, List<Article> resultats, int page,
+                 String titreModele) {
         super(plugin, joueur);
         this.menus = menus;
         this.categorie = categorie;
         this.texteRecherche = texteRecherche;
+        this.titreModele = titreModele;
         this.resultats = resultats == null ? null : actuels(resultats);
         ConfigMenus.Recherche r = plugin.fichiers().menus().recherche;
         int parPage = Math.max(1, r.cases().length);
@@ -52,7 +60,8 @@ final class MenuArticles extends MenuShop {
             creer(categorie.lignes, categorie.titre.replace("{page}", String.valueOf(this.page)));
         } else {
             // placeholders sur le modèle seulement : le texte du joueur est posé après, nettoyé, sans jamais passer par eux
-            creerBrut(r.lignes(), texte(r.titre().replace("{page}", String.valueOf(this.page))).replace("{texte}", Textes.nettoyer(texteRecherche)));
+            String modele = titreModele != null ? titreModele : r.titre();
+            creerBrut(r.lignes(), texte(modele.replace("{page}", String.valueOf(this.page))).replace("{texte}", Textes.nettoyer(texteRecherche)));
         }
     }
 
@@ -113,16 +122,20 @@ final class MenuArticles extends MenuShop {
         if (a == null || c < 0 || c >= inventaire.getSize()) {
             return;
         }
-        inventaire.setItem(c, objet(a.objet, a.materiau, lore(plugin, a, etat, moteur, mods), 0));
+        inventaire.setItem(c, objet(a.objet, a.materiau, lore(plugin, joueur.getUniqueId(), a, etat, moteur, mods), 0));
         articles.put(c, a);
     }
 
-    /** Les lignes de lore-article pour ce joueur ; une ligne dont une variable est vide disparaît. */
-    static List<Component> lore(SHShop plugin, Article a, EtatPrix etat, MoteurPrix moteur, double[] mods) {
-        double achat = moteur.achat(etat, a, mods);
-        double vente = moteur.vente(etat, a, mods);
+    /**
+     * Les lignes de lore-article pour ce joueur ; une ligne dont une variable est vide disparaît. Un joueur qui a touché
+     * tout le bonus d'un évènement plafonné voit le prix normal.
+     */
+    static List<Component> lore(SHShop plugin, java.util.UUID joueur, Article a, EtatPrix etat, MoteurPrix moteur, double[] mods) {
+        boolean bonus = plugin.bonus().possible(joueur, etat, a);
+        double achat = moteur.achat(etat, a, mods, bonus);
+        double vente = moteur.vente(etat, a, mods, bonus);
         String[] valeurs = {achat > 0 ? Montants.nombre(achat) : "", vente > 0 ? Montants.nombre(vente) : "",
-                ligneCours(plugin, a, etat), ligneEvenement(plugin, a, etat)};
+                ligneCours(plugin, a, etat), ligneEvenement(plugin, a, etat, moteur, mods, bonus)};
         List<Component> out = new ArrayList<>();
         for (String ligne : plugin.fichiers().menus().loreArticle) {
             String l = ligne;
@@ -151,19 +164,34 @@ final class MenuArticles extends MenuShop {
         return plugin.textes().texte(p > 0 ? "lore.cours-hausse" : "lore.cours-baisse", "pourcent", (p > 0 ? "+" : "") + p);
     }
 
-    static String ligneEvenement(SHShop plugin, Article a, EtatPrix etat) {
+    /**
+     * Ligne de l'évènement de prix qui touche l'article : son effet réel pour ce joueur (pourcentage calculé sur les prix,
+     * une vente ramenée au prix d'achat compte pour ce qu'elle rapporte vraiment) et le prix normal, barré. Le bonus
+     * entièrement touché : la ligne le dit.
+     */
+    static String ligneEvenement(SHShop plugin, Article a, EtatPrix etat, MoteurPrix moteur, double[] mods, boolean bonus) {
         Evenements.EvenementPrix e = etat.evenement(a);
         if (e == null) {
             return "";
         }
-        boolean achat = Math.abs(e.achat() - 1) > 1e-9 && a.achetable();
-        boolean vente = Math.abs(e.vente() - 1) > 1e-9 && a.vendable();
+        double achatAvec = moteur.achat(etat, a, mods, true);
+        double achatSans = moteur.achat(etat, a, mods, false);
+        double venteAvec = moteur.vente(etat, a, mods, true);
+        double venteSans = moteur.vente(etat, a, mods, false);
+        boolean achat = a.achetable() && achatAvec >= 0 && achatSans > 0 && Math.abs(achatAvec - achatSans) > 1e-9;
+        boolean vente = a.vendable() && venteAvec > 0 && venteSans > 0 && Math.abs(venteAvec - venteSans) > 1e-9;
         if (!achat && !vente) {
             return "";
         }
+        if (!bonus) {
+            return plugin.textes().texte("lore.evenement-plafond", "nom", e.nom(), "plafond", Montants.nombre(e.plafond()));
+        }
         String cle = achat && vente ? "lore.evenement-les-deux" : achat ? "lore.evenement-achat" : "lore.evenement-vente";
-        return plugin.textes().texte(cle, "nom", e.nom(), "achat", Evenements.EvenementPrix.pourcent(e.achat()),
-                "vente", Evenements.EvenementPrix.pourcent(e.vente()));
+        return plugin.textes().texte(cle, "nom", e.nom(),
+                "achat", achat ? Evenements.EvenementPrix.pourcent(achatAvec / achatSans) : "",
+                "vente", vente ? Evenements.EvenementPrix.pourcent(venteAvec / venteSans) : "",
+                "achat-normal", achatSans > 0 ? Montants.nombre(achatSans) : "",
+                "vente-normal", venteSans > 0 ? Montants.nombre(venteSans) : "");
     }
 
     @Override
@@ -234,7 +262,7 @@ final class MenuArticles extends MenuShop {
                 menus.ouvrirCategorie(joueur, c, Math.min(p, c.pages), false);
             }
         } else {
-            menus.ouvrirRecherche(joueur, texteRecherche, resultats, p);
+            menus.ouvrirListe(joueur, texteRecherche, resultats, p, titreModele);
         }
     }
 }

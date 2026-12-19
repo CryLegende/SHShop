@@ -497,6 +497,38 @@ final class Commandes implements TabExecutor {
                         DATE.format(Instant.ofEpochMilli(System.currentTimeMillis() + duree).atZone(r.fuseau)));
                 t().envoyer(s, "admin.evenement.lance", "id", e.id(), "nom", e.nom(), "jusqua", jusqua);
             }
+            case "bilan" -> {
+                if (a.length < 3) {
+                    t().envoyer(s, "admin.evenement.usage");
+                    return;
+                }
+                Evenements.EvenementPrix e = ev.evenement(a[2]);
+                if (e == null) {
+                    t().envoyer(s, "admin.evenement.inconnu", "id", a[2]);
+                    return;
+                }
+                if (!plugin.prix().etat().actifs.contains(e)) {
+                    t().envoyer(s, "admin.evenement.bilan-inactif", "nom", e.nom());
+                    return;
+                }
+                java.util.List<org.Cry_Legende.sHShop.donnees.Primes.Ligne> lignes = plugin.primes().bilan(plugin.periode(e));
+                double total = 0;
+                int auPlafond = 0;
+                for (org.Cry_Legende.sHShop.donnees.Primes.Ligne l : lignes) {
+                    total += l.bonus();
+                    if (e.plafonne() && l.bonus() >= e.plafond() - 0.004) {
+                        auPlafond++;
+                    }
+                }
+                t().envoyer(s, "admin.evenement.bilan", "nom", e.nom(), "joueurs", String.valueOf(lignes.size()),
+                        "total", Montants.nombre(total), "plafond", e.plafonne() ? Montants.nombre(e.plafond()) : "-",
+                        "au-plafond", String.valueOf(auPlafond));
+                for (int i = 0; i < Math.min(10, lignes.size()); i++) {
+                    org.Cry_Legende.sHShop.donnees.Primes.Ligne l = lignes.get(i);
+                    t().envoyer(s, "admin.evenement.bilan-ligne", "rang", String.valueOf(i + 1),
+                            "joueur", NomsJoueurs.nom(Bukkit.getOfflinePlayer(l.joueur())), "bonus", Montants.nombre(l.bonus()));
+                }
+            }
             default -> t().envoyer(s, "admin.evenement.usage");
         }
     }
@@ -564,7 +596,7 @@ final class Commandes implements TabExecutor {
             } else if (a.length == 2 && a[0].equalsIgnoreCase("journal") && s.hasPermission("shshop.admin.journal")) {
                 Bukkit.getOnlinePlayers().forEach(p -> choix.add(p.getName()));
             } else if (a.length == 2 && a[0].equalsIgnoreCase("evenement") && s.hasPermission("shshop.admin.evenement")) {
-                choix.addAll(List.of("list", "start", "stop"));
+                choix.addAll(List.of("list", "start", "stop", "bilan"));
             } else if (a.length == 3 && a[0].equalsIgnoreCase("evenement") && s.hasPermission("shshop.admin.evenement")) {
                 plugin.fichiers().evenements().liste().forEach(e -> choix.add(e.id()));
             } else if (a.length == 2 && a[0].equalsIgnoreCase("marche") && s.hasPermission("shshop.admin.marche")) {

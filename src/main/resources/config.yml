@@ -68,6 +68,10 @@
 #   %shshop_ventes%                  nombre de ventes du joueur (une vente payée = un article vendu dans une opération)
 #   %shshop_ventes_jour%             ce que le joueur a gagné en vendant aujourd'hui (tous canaux)
 #   %shshop_evenement%               nom de l'évènement de prix en cours (vide sinon)
+#   %shshop_evenement_<quoi>%        le premier évènement en cours, pour ce joueur (vide sans évènement) : description,
+#                                    resume, effet, court (« +40 % à la vente »), fin (« dimanche minuit »), reste
+#                                    (« 3 h 20 min »), fin_minutes (nombre), bonus (touché pendant la période), plafond,
+#                                    plafond_reste
 #   %shshop_top_<n>%                 ligne n du classement, mise en forme par classement.format
 #   %shshop_top_<n>_nom%  %shshop_top_<n>_quantite%  %shshop_top_<n>_montant%
 #

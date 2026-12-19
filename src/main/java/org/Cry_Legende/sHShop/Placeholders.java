@@ -42,6 +42,9 @@ public final class Placeholders {
             default -> {
             }
         }
+        if (p.startsWith("evenement_")) {
+            return evenementDetail(joueur, en, p.substring(10));
+        }
         if (p.startsWith("prix_vente_") || p.startsWith("prix_achat_") || p.startsWith("cours_")) {
             boolean cours = p.startsWith("cours_");
             boolean vente = p.startsWith("prix_vente_");
@@ -59,7 +62,9 @@ public final class Placeholders {
                 return cours(e.indice(a));
             }
             double[] mods = moteur.modificateurs(en);
-            double v = vente ? moteur.vente(e, a, mods) : moteur.achat(e, a, mods);
+            // prix du joueur : prix normal une fois son plafond d'évènement atteint
+            boolean bonus = joueur == null || plugin.bonus().possible(joueur.getUniqueId(), e, a);
+            double v = vente ? moteur.vente(e, a, mods, bonus) : moteur.achat(e, a, mods, bonus);
             return v < 0 ? "" : Montants.nombre(v);
         }
         if (p.startsWith("top_")) {
@@ -107,6 +112,26 @@ public final class Placeholders {
             b.append(e.nom());
         }
         return b.toString();
+    }
+
+    /**
+     * Le premier évènement de prix actif, pour ce joueur : description, resume, effet, fin (« dimanche minuit »), reste
+     * (« 3 h 20 min »), fin_minutes (nombre), bonus (touché pendant la période), plafond, plafond_reste. Vide sans évènement
+     * en cours. Sert aux phrases de Jake et aux autres plugins.
+     */
+    private String evenementDetail(OfflinePlayer joueur, Player en, String quoi) {
+        Evenements.EvenementPrix e = plugin.jetons().premierActif();
+        if (e == null) {
+            return "";
+        }
+        if (quoi.equals("fin_minutes")) {
+            long fin = plugin.jetons().fin(e);
+            long reste = fin - System.currentTimeMillis();
+            return fin <= 0 || fin == Long.MAX_VALUE || reste <= 0 ? "" : String.valueOf((reste + 59_999) / 60_000);
+        }
+        java.util.Map<String, String> j = plugin.jetons().actif(e, joueur == null ? null : joueur.getUniqueId(), en);
+        String v = j.get("evenement-" + quoi.replace('_', '-'));
+        return v;
     }
 
     /** « +6 % », « -3 % », « 0 % ». */

@@ -15,6 +15,8 @@ import org.Cry_Legende.sHShop.donnees.Classement;
 import org.Cry_Legende.sHShop.donnees.CompteurVentes;
 import org.Cry_Legende.sHShop.donnees.CoursMarche;
 import org.Cry_Legende.sHShop.donnees.Forcages;
+import org.Cry_Legende.sHShop.donnees.Primes;
+import org.Cry_Legende.sHShop.boutique.Bonus;
 import org.Cry_Legende.sHShop.donnees.Journal;
 import org.Cry_Legende.sHShop.donnees.Rachats;
 import org.Cry_Legende.sHShop.donnees.TotauxJour;
@@ -63,6 +65,9 @@ public final class SHShop extends JavaPlugin implements Listener {
     private Rachats rachats;
     private CoursMarche cours;
     private Forcages forcages;
+    private Primes primes;
+    private Bonus bonus;
+    private JetonsEvenement jetons;
     private Journal journal;
     private CalculMarche calcul;
     private Ventes ventes;
@@ -103,12 +108,16 @@ public final class SHShop extends JavaPlugin implements Listener {
         rachats = new Rachats(donnees, getLogger());
         cours = new CoursMarche(donnees, getLogger());
         forcages = new Forcages(donnees, getLogger());
+        primes = new Primes(donnees, getLogger());
+        bonus = new Bonus(this);
+        jetons = new JetonsEvenement(this);
         compteur.charger();
         classement.charger();
         rachats.regler(r.rachatMinutes, r.rachatEntrees, r.rachatIgnores);
         rachats.charger();
         cours.charger();
         forcages.charger();
+        primes.charger();
         reprises(reprise);
 
         prix = new MoteurPrix(construireEtat(fichiers, System.currentTimeMillis()));
@@ -158,6 +167,7 @@ public final class SHShop extends JavaPlugin implements Listener {
         getServer().getScheduler().runTaskTimerAsynchronously(this, () -> {
             rachats.purger();
             rachats.sauvegarder();
+            primes.sauvegarder();
         }, 600L, 600L);
 
         actions = new Actions(this);
@@ -207,6 +217,7 @@ public final class SHShop extends JavaPlugin implements Listener {
             classement.sauvegarder();
             rachats.sauvegarder();
             forcages.sauvegarder();
+            primes.sauvegarder();
         }
         if (api != null) {
             getServer().getServicesManager().unregister(SHShopAPI.class, api);
@@ -273,8 +284,15 @@ public final class SHShop extends JavaPlugin implements Listener {
         List<Evenements.EvenementPrix> actifs = f.evenements().actifs(forcages.etat(), maintenant);
         prochainEvenement = f.evenements().prochainChangement(forcages.etat(), maintenant);
         transitions(f.evenements(), actifs, maintenant);
+        java.util.Map<String, String> periodes = new java.util.HashMap<>();
+        for (Evenements.EvenementPrix e : actifs) {
+            periodes.put(e.id(), calculerPeriode(e, maintenant));
+        }
+        if (primes != null) {
+            primes.garder(periodes.values());
+        }
         return EtatPrix.construire(f.catalogue(), actifs, cours.indices(), r.marcheActif, r.marcheAchat, r.marcheVente,
-                r.marcheExclusCategories, r.marcheExclusArticles);
+                r.marcheExclusCategories, r.marcheExclusArticles, periodes);
     }
 
     /**
@@ -321,8 +339,7 @@ public final class SHShop extends JavaPlugin implements Listener {
         if (commandes.isEmpty()) {
             return List.of();
         }
-        Evenements.Forcage fo = forcages.etat().get(e.id());
-        long fin = fo != null && fo.marche() && fo.jusqua() > 0 ? fo.jusqua() : Evenements.finEnCours(e, maintenant);
+        long fin = finEvenement(e, maintenant);
         String finTexte = fin > 0 ? java.time.format.DateTimeFormatter.ofPattern("dd/MM HH:mm")
                 .format(java.time.Instant.ofEpochMilli(fin).atZone(fichiers.reglages().fuseau)) : "";
         List<String> out = new java.util.ArrayList<>();
@@ -331,6 +348,34 @@ public final class SHShop extends JavaPlugin implements Listener {
                     .replace("{vente}", Evenements.EvenementPrix.pourcent(e.vente())).replace("{fin}", finTexte));
         }
         return out;
+    }
+
+    /** Fin de la période en cours d'un évènement actif (lancement à la main ou dates), ou 0 sans fin connue. */
+    public long finEvenement(Evenements.EvenementPrix e, long maintenant) {
+        Evenements.Forcage fo = forcages.etat().get(e.id());
+        return fo != null && fo.marche() && fo.jusqua() > 0 ? fo.jusqua() : Evenements.finEnCours(e, maintenant);
+    }
+
+    /** Clé de la période en cours d'un évènement actif, telle que l'état des prix en place l'a figée. */
+    public String periode(Evenements.EvenementPrix e) {
+        return prix.etat().periode(e);
+    }
+
+    /**
+     * Clé de la période d'un évènement actif (plafond des bonus) : la période datée en cours (un lancement à la main
+     * pendant elle la garde : pas de nouveau plafond), sinon « lancé à la main » (prolonger ne remet rien à zéro). La
+     * suivante repart de zéro : la clé d'une période finie est oubliée quand l'évènement s'arrête.
+     */
+    private String calculerPeriode(Evenements.EvenementPrix e, long maintenant) {
+        long[] p = Evenements.fenetre(e, maintenant);
+        if (p != null && maintenant >= p[0] && maintenant < p[1]) {
+            return e.id() + "@" + p[0];
+        }
+        Evenements.Forcage fo = forcages.etat().get(e.id());
+        if (fo != null && fo.marche()) {
+            return e.id() + "@main";
+        }
+        return e.id();
     }
 
     /** Refait l'état des prix (catalogue, évènements actifs, cours) et le remplace d'un bloc. */
@@ -470,6 +515,23 @@ public final class SHShop extends JavaPlugin implements Listener {
         }
     }
 
+    /**
+     * Le joueur vient de toucher tout le bonus d'un évènement de prix : ses ventes (ou ses achats, pour un évènement qui
+     * baisse l'achat) reviennent au prix normal. Dit au tick suivant, après le message de la vente ou de l'achat.
+     */
+    public void annoncerPlafond(Player p, Evenements.EvenementPrix e) {
+        if (p == null || e == null) {
+            return;
+        }
+        String cle = e.vente() > 1 + 1e-9 ? "vente.plafond-atteint" : "achat.plafond-atteint";
+        p.getScheduler().run(this, t -> textes().envoyer(p, cle, "nom", e.nom(), "plafond", Montants.nombre(e.plafond())), null);
+    }
+
+    /** Texte du bonus d'une vente pour les messages ({prime}), vide sans bonus. */
+    public String textePrime(double prime) {
+        return prime > 0.004 ? textes().texte("vente.prime", "montant", Montants.nombre(prime)) : "";
+    }
+
     /** Un premier chargement à chaud ne déclare pas les permissions de plugin.yml : elles le sont ici. */
     private void declarerPermissions() {
         PluginManager pm = getServer().getPluginManager();
@@ -552,6 +614,18 @@ public final class SHShop extends JavaPlugin implements Listener {
 
     public Saisies saisies() {
         return saisies;
+    }
+
+    public Primes primes() {
+        return primes;
+    }
+
+    public Bonus bonus() {
+        return bonus;
+    }
+
+    public JetonsEvenement jetons() {
+        return jetons;
     }
 
     public Forcages forcages() {

@@ -23,11 +23,16 @@ public final class EtatPrix {
     private final double[] indVente;
     private final double[] indice;
     private final Evenements.EvenementPrix[] evenement;
+    private final Evenements.EvenementPrix[][] evenements;
+    private final Map<String, String> periodes;
 
     private EtatPrix(Catalogue catalogue, List<Evenements.EvenementPrix> actifs, double[] evtAchat, double[] evtVente,
-                     double[] indAchat, double[] indVente, double[] indice, Evenements.EvenementPrix[] evenement) {
+                     double[] indAchat, double[] indVente, double[] indice, Evenements.EvenementPrix[] evenement,
+                     Evenements.EvenementPrix[][] evenements, Map<String, String> periodes) {
         this.catalogue = catalogue;
         this.actifs = List.copyOf(actifs);
+        this.evenements = evenements;
+        this.periodes = Map.copyOf(periodes);
         this.evtAchat = evtAchat;
         this.evtVente = evtVente;
         this.indAchat = indAchat;
@@ -45,6 +50,16 @@ public final class EtatPrix {
      */
     public static EtatPrix construire(Catalogue c, List<Evenements.EvenementPrix> actifs, Map<String, Double> indices, boolean marcheActif,
                                       boolean surAchat, boolean surVente, Set<String> exclusCat, Set<String> exclusArt) {
+        return construire(c, actifs, indices, marcheActif, surAchat, surVente, exclusCat, exclusArt, Map.of());
+    }
+
+    /**
+     * @param periodes clé de la période en cours de chaque évènement actif (id -> clé), figée avec les prix : le plafond
+     *                 des bonus suit les prix de cet état, jamais l'horloge
+     */
+    public static EtatPrix construire(Catalogue c, List<Evenements.EvenementPrix> actifs, Map<String, Double> indices, boolean marcheActif,
+                                      boolean surAchat, boolean surVente, Set<String> exclusCat, Set<String> exclusArt,
+                                      Map<String, String> periodes) {
         int n = c.articles().size();
         double[] ea = new double[n];
         double[] ev = new double[n];
@@ -52,6 +67,7 @@ public final class EtatPrix {
         double[] iv = new double[n];
         double[] ind = new double[n];
         Evenements.EvenementPrix[] evt = new Evenements.EvenementPrix[n];
+        Evenements.EvenementPrix[][] tous = new Evenements.EvenementPrix[n][];
         Arrays.fill(ea, 1.0);
         Arrays.fill(ev, 1.0);
         Arrays.fill(ia, 1.0);
@@ -59,6 +75,7 @@ public final class EtatPrix {
         Arrays.fill(ind, 1.0);
         for (Article a : c.articles()) {
             int i = a.index;
+            java.util.List<Evenements.EvenementPrix> vises = null;
             for (Evenements.EvenementPrix e : actifs) {
                 if (e.cible(a)) {
                     ea[i] *= e.achat();
@@ -66,8 +83,13 @@ public final class EtatPrix {
                     if (evt[i] == null) {
                         evt[i] = e;
                     }
+                    if (vises == null) {
+                        vises = new java.util.ArrayList<>(1);
+                    }
+                    vises.add(e);
                 }
             }
+            tous[i] = vises == null ? new Evenements.EvenementPrix[0] : vises.toArray(new Evenements.EvenementPrix[0]);
             if (marcheActif && suitLeMarche(a, exclusCat, exclusArt)) {
                 Double v = indices.get(a.cle);
                 double x = v == null || !Double.isFinite(v) || v <= 0 ? 1.0 : v;
@@ -80,7 +102,7 @@ public final class EtatPrix {
                 }
             }
         }
-        return new EtatPrix(c, actifs, ea, ev, ia, iv, ind, evt);
+        return new EtatPrix(c, actifs, ea, ev, ia, iv, ind, evt, tous, periodes);
     }
 
     public static boolean suitLeMarche(Article a, Set<String> exclusCat, Set<String> exclusArt) {
@@ -111,6 +133,43 @@ public final class EtatPrix {
     /** Premier évènement actif qui vise cet article, ou null. */
     public Evenements.EvenementPrix evenement(Article a) {
         return contient(a) ? evenement[a.index] : null;
+    }
+
+    /** Tous les évènements actifs qui visent cet article (vide sans évènement). */
+    public Evenements.EvenementPrix[] evenements(Article a) {
+        return contient(a) ? evenements[a.index] : new Evenements.EvenementPrix[0];
+    }
+
+    /**
+     * L'évènement dont le plafond compte pour cet article : le premier qui en a un parmi ceux qui le visent, sinon le
+     * premier (deux évènements sur le même article : un seul plafond, celui-ci).
+     */
+    public Evenements.EvenementPrix evenementBonus(Article a) {
+        if (!contient(a)) {
+            return null;
+        }
+        for (Evenements.EvenementPrix e : evenements[a.index]) {
+            if (e.plafonne()) {
+                return e;
+            }
+        }
+        return evenement[a.index];
+    }
+
+    /** Un des évènements qui visent cet article exclut-il ce canal du bonus ? */
+    public boolean sansBonus(Article a, String canal) {
+        for (Evenements.EvenementPrix e : evenements(a)) {
+            if (e.sansBonus(canal)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Clé de la période en cours d'un évènement actif de cet état (plafond des bonus) ; son id sans période connue. */
+    public String periode(Evenements.EvenementPrix e) {
+        String p = periodes.get(e.id());
+        return p != null ? p : e.id();
     }
 
     /**

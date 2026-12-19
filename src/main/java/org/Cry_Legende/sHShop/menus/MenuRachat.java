@@ -128,8 +128,10 @@ final class MenuRachat extends MenuShop {
         if (a == null) {
             return 0;
         }
-        double u = m.vente(etat, a, m.modificateurs(joueur));
-        return u <= 0 ? 0 : MoteurPrix.total(u, n);
+        double[] mods = m.modificateurs(joueur);
+        double u = m.vente(etat, a, mods);
+        // bonus d'évènement limité au plafond du joueur : ce que la revente lui rapporterait vraiment
+        return u <= 0 ? 0 : plugin.bonus().vente(joueur.getUniqueId(), etat, a, mods, MoteurPrix.total(u, n), "menu", false).montant();
     }
 
     private ItemStack icone(Rachats.Vue v, long maintenant) {

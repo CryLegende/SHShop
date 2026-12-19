@@ -53,7 +53,7 @@ final class MenuQuantite extends MenuShop {
         MoteurPrix moteur = plugin.prix();
         double[] mods = moteur.modificateurs(joueur);
         double unite = achat ? moteur.achat(etat, article, mods) : moteur.vente(etat, article, mods);
-        String prix = Montants.nombre(MoteurPrix.total(Math.max(0, unite), quantite));
+        String prix = Montants.nombre(total(etat, article, mods, unite, quantite));
         List<Component> lore = new ArrayList<>();
         for (String l : achat ? q.loreAchat() : q.loreVente()) {
             lore.add(Textes.objet(l.replace("{prix}", prix)));
@@ -80,14 +80,14 @@ final class MenuQuantite extends MenuShop {
             int remplir = plugin.achats().quantiteRemplir(joueur, etat, article);
             ConfigMenus.Bouton r = q.bouton("remplir");
             if (r != null) {
-                String total = Montants.nombre(MoteurPrix.total(Math.max(0, unite), remplir));
+                String total = Montants.nombre(total(etat, article, mods, unite, remplir));
                 posePrepare(r, t -> t.replace("{quantite}", Montants.nombre(remplir)).replace("{prix}", total));
             }
         } else {
             ConfigMenus.Bouton t = q.bouton("tout-vendre");
             if (t != null) {
                 Panier p = plugin.ventes().lireInventaire(joueur, etat, article, -1, false);
-                String total = Montants.nombre(MoteurPrix.total(Math.max(0, unite), p.quantite()));
+                String total = Montants.nombre(total(etat, article, mods, unite, p.quantite()));
                 posePrepare(t, x -> x.replace("{prix}", total));
             }
         }
@@ -164,5 +164,14 @@ final class MenuQuantite extends MenuShop {
             plugin.reglages().sonNavigation.jouer(joueur);
             menus.plusTard(joueur, retour);
         }
+    }
+
+    /** Prix de {@code n} unités pour ce joueur, bonus d'évènement limité à son plafond (comme à l'achat ou à la vente). */
+    private double total(EtatPrix etat, Article article, double[] mods, double unite, long n) {
+        if (unite <= 0 || n <= 0) {
+            return MoteurPrix.total(Math.max(0, unite), n);
+        }
+        return achat ? plugin.bonus().achat(joueur.getUniqueId(), etat, article, mods, n, "menu", false).montant()
+                : plugin.bonus().vente(joueur.getUniqueId(), etat, article, mods, MoteurPrix.total(unite, n), "menu", false).montant();
     }
 }

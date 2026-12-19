@@ -119,7 +119,8 @@ final class MenuDepot extends MenuShop {
             Article a = etat.catalogue.pourVente(objets[slot], joueur);
             articles[slot] = a != null && plugin.ventes().protege(a, objets[slot]) ? null : a;
         }
-        double unite = articles[slot] == null || objets[slot] == null ? -1 : plugin.prix().vente(etat, articles[slot], mods);
+        double unite = articles[slot] == null || objets[slot] == null ? -1 : plugin.prix().vente(etat, articles[slot], mods,
+                plugin.bonus().possible(joueur.getUniqueId(), etat, articles[slot]));
         if (unite <= 0) {
             // ne rapporte rien (évènement, modificateur) : montré comme invendable
             articles[slot] = null;
@@ -152,14 +153,20 @@ final class MenuDepot extends MenuShop {
     /** Bouton de validation : ce que rapporte tout ce qui est déposé (et le barème quand il s'applique). */
     private void total() {
         ConfigMenus.Depot d = plugin.fichiers().menus().depot;
-        double total = 0;
+        // total comme à la vente faite : bonus d'évènement retiré ou limité au plafond du joueur, une fois pour tout le dépôt
         boolean rien = true;
+        EtatPrix etat = plugin.prix().etat();
+        java.util.List<org.Cry_Legende.sHShop.boutique.Bonus.Ligne> lignes = new ArrayList<>();
         for (int i = 0; i < objets.length; i++) {
-            if (articles[i] != null) {
-                total += prix[i];
+            if (articles[i] != null && objets[i] != null) {
+                double u = plugin.prix().vente(etat, articles[i], mods);
+                if (u > 0) {
+                    lignes.add(new org.Cry_Legende.sHShop.boutique.Bonus.Ligne(articles[i], MoteurPrix.total(u, objets[i].getAmount())));
+                }
                 rien = false;
             }
         }
+        double total = plugin.bonus().estimer(joueur.getUniqueId(), etat, mods, lignes, "depot");
         String t = Montants.nombre(MoteurPrix.arrondir(total));
         List<Component> enPlus = new ArrayList<>();
         Bareme b = plugin.reglages().bareme;

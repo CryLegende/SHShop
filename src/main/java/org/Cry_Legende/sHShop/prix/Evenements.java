@@ -39,11 +39,45 @@ public final class Evenements {
      */
     public record EvenementPrix(String id, String nom, Set<String> categories, Set<String> articles, Set<Material> materiaux,
                                 double achat, double vente, long debut, long fin, boolean date, int repetition, ZoneId fuseau,
-                                List<String> commandesDebut, List<String> commandesFin) {
+                                List<String> commandesDebut, List<String> commandesFin, Material icone, String description,
+                                String resume, double plafond, Set<String> sansBonus) {
 
         public EvenementPrix(String id, String nom, Set<String> categories, Set<String> articles, Set<Material> materiaux,
                              double achat, double vente, long debut, long fin, boolean date) {
             this(id, nom, categories, articles, materiaux, achat, vente, debut, fin, date, 0, ZoneOffset.UTC, List.of(), List.of());
+        }
+
+        public EvenementPrix(String id, String nom, Set<String> categories, Set<String> articles, Set<Material> materiaux,
+                             double achat, double vente, long debut, long fin, boolean date, int repetition, ZoneId fuseau,
+                             List<String> commandesDebut, List<String> commandesFin) {
+            this(id, nom, categories, articles, materiaux, achat, vente, debut, fin, date, repetition, fuseau, commandesDebut,
+                    commandesFin, null, "", "", 0, Set.of());
+        }
+
+        /** Le même évènement avec un plafond de bonus par joueur et des canaux sans bonus (tests, commandes). */
+        public EvenementPrix avecPlafond(double plafond, Set<String> sansBonus) {
+            return new EvenementPrix(id, nom, categories, articles, materiaux, achat, vente, debut, fin, date, repetition, fuseau,
+                    commandesDebut, commandesFin, icone, description, resume, plafond, Set.copyOf(sansBonus));
+        }
+
+        /** Un plafond de bonus par joueur et par période (0 = sans plafond). */
+        public boolean plafonne() {
+            return plafond > 0;
+        }
+
+        /** Les ventes de ce canal n'ont pas le bonus de l'évènement (vente automatique des coffres...). */
+        public boolean sansBonus(String canal) {
+            return canal != null && sansBonus.contains(canal);
+        }
+
+        /** Pourcentage sans signe (« 40 % »), d'un multiplicateur. */
+        public static String pourcentSansSigne(double multiplicateur) {
+            return Math.abs(Math.round((multiplicateur - 1) * 100)) + " %";
+        }
+
+        /** Un texte de l'évènement ({vente} et {achat} = pourcentages sans signe). */
+        public String texte(String modele) {
+            return modele.replace("{vente}", pourcentSansSigne(vente)).replace("{achat}", pourcentSansSigne(achat));
         }
 
         public boolean cible(Article a) {
@@ -119,10 +153,27 @@ public final class Evenements {
                         repetition = 0;
                     }
                 }
+                Material icone = null;
+                String nomIcone = e.getString("icone", "");
+                if (!nomIcone.isBlank()) {
+                    icone = Material.matchMaterial(nomIcone.strip());
+                    // isItem se lit au registre du jeu : contrôlé à la pose du bouton (MenuPrincipal)
+                    if (icone == null) {
+                        avertir.accept(ou + " : icône inconnue « " + nomIcone + " »");
+                        icone = null;
+                    }
+                }
+                double plafond = e.getDouble("plafond", 0);
+                if (!(plafond >= 0) || !Double.isFinite(plafond)) {
+                    avertir.accept(ou + " : « plafond » doit être un nombre positif ou 0, ignoré");
+                    plafond = 0;
+                }
                 out.add(new EvenementPrix(id, e.getString("nom", id), Set.copyOf(categories), Set.copyOf(articles), Set.copyOf(materiaux),
                         Math.max(0, 1 + e.getDouble("achat", 0) / 100.0), Math.max(0, 1 + e.getDouble("vente", 0) / 100.0),
                         debut == Long.MIN_VALUE ? Long.MIN_VALUE : debut, fin == Long.MIN_VALUE ? Long.MAX_VALUE : fin, dates,
-                        repetition, fuseau, commandes(e.getStringList("commandes-debut")), commandes(e.getStringList("commandes-fin"))));
+                        repetition, fuseau, commandes(e.getStringList("commandes-debut")), commandes(e.getStringList("commandes-fin")),
+                        icone, e.getString("description", ""), e.getString("resume", ""), plafond,
+                        Set.copyOf(minuscules(e.getStringList("sans-bonus")))));
             }
         }
         return new Evenements(out);

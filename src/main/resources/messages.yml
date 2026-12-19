@@ -14,6 +14,10 @@ commun:
 
 boutique:
   shop-inconnu: "{prefixe}Ce shop n'existe pas, tapez &c/shop &7pour voir la liste."
+  # Titre du menu des objets d'un évènement de prix (clic sur son bouton du menu principal) : {texte} (son nom), {page}
+  evenement-titre: "&8&lShop &8| {texte}"
+  # Clic sur le bouton d'un évènement qui vient de finir
+  evenement-fini: "{prefixe}Cet évènement de prix vient de &cfinir&7."
   # {shop} {page}
   page-inconnue: "{prefixe}Le shop &c{shop} &7n'a pas de page &c{page}&7."
   # {shop}
@@ -29,14 +33,21 @@ achat:
   pas-de-place: "{prefixe}Vous n'avez pas assez d'espace libre dans votre inventaire."
   impossible: "{prefixe}Cet item peut être vendu mais pas acheté."
   erreur: "{prefixe}L'achat a &céchoué&7, rien ne vous a été prélevé."
+  # Le joueur vient de profiter de toute la réduction d'un évènement d'achat plafonné : {nom}, {plafond}
+  plafond-atteint: "{prefixe}Vous avez profité de toute la réduction du &d{nom} &7(&d{plafond} SHCoins&7) : vos achats reviennent au prix normal jusqu'à la fin."
 
 vente:
-  # Vente d'une quantité d'un article (menu, /vendre main) : {quantite} {objet} {montant}
-  fait: "{prefixe}&7Vous vendez &3{quantite} x {objet} &8• &a+{montant} SHCoins &7(/money)"
-  # Tout vendre d'un article (shift + clic droit, bouton Tout vendre) : {quantite} {objet} {montant}
-  article-tout: "{prefixe}&7Vous vendez &3{quantite} x {objet} &8• &a+{montant} SHCoins &7(/money)"
-  # /vendre tout : {quantite} {montant}
-  tout: "{prefixe}&7Vous vendez &3{quantite} objets &8• &a+{montant} SHCoins &7(/money)"
+  # {prime} dans les messages de vente : le bonus d'un évènement de prix compris dans le montant (vide sans bonus).
+  # {montant} = ce bonus
+  prime: " &8(&ddont +{montant} de bonus&8)"
+  # Le joueur vient de toucher tout le bonus d'un évènement plafonné : {nom}, {plafond}
+  plafond-atteint: "{prefixe}Vous avez touché tout le bonus du &d{nom} &7(&d{plafond} SHCoins&7) : vos ventes reviennent au prix normal jusqu'à la fin."
+  # Vente d'une quantité d'un article (menu, /vendre main) : {quantite} {objet} {montant} {prime}
+  fait: "{prefixe}&7Vous vendez &3{quantite} x {objet} &8• &a+{montant} SHCoins{prime} &7(/money)"
+  # Tout vendre d'un article (shift + clic droit, bouton Tout vendre) : {quantite} {objet} {montant} {prime}
+  article-tout: "{prefixe}&7Vous vendez &3{quantite} x {objet} &8• &a+{montant} SHCoins{prime} &7(/money)"
+  # /vendre tout : {quantite} {montant} {prime}
+  tout: "{prefixe}&7Vous vendez &3{quantite} objets &8• &a+{montant} SHCoins{prime} &7(/money)"
   rien: "{prefixe}Vous n'avez aucun article que vous pouvez vendre."
   # {quantite} {objet}
   pas-assez: "{prefixe}Vous n'avez pas &3{quantite} x {objet}&7 à vendre."
@@ -45,10 +56,10 @@ vente:
   # {max}
   main-quantite: "{prefixe}Quantité non valide spécifiée. Doit être compris entre 1 et {max}."
   main-invendable: "{prefixe}Vous ne pouvez pas vendre cet article."
-  # /vendre maintout : {quantite} {objet} {montant}
-  main-tout: "{prefixe}&7Vous vendez &3{quantite} x {objet} &8• &a+{montant} SHCoins &7(/money)"
-  # /vendre pages : {quantite} objets vendus, {pages} pages parcourues (inventaire porté compris), {montant}
-  pages: "&7&l« &a&lSH &8&l» &7Vous avez vendu &a{quantite} &7objet(s) de vos &a{pages} &7page(s) pour &a{montant} SHCoins&7."
+  # /vendre maintout : {quantite} {objet} {montant} {prime}
+  main-tout: "{prefixe}&7Vous vendez &3{quantite} x {objet} &8• &a+{montant} SHCoins{prime} &7(/money)"
+  # /vendre pages : {quantite} objets vendus, {pages} pages parcourues (inventaire porté compris), {montant} {prime}
+  pages: "&7&l« &a&lSH &8&l» &7Vous avez vendu &a{quantite} &7objet(s) de vos &a{pages} &7page(s) pour &a{montant} SHCoins{prime}&7."
   pages-rien: "&7&l« &e&lSH &8&l» &7Aucun objet à vendre dans vos pages d'inventaire."
   pages-attente: "&7&l« &6&lSH &8&l» &7Patientez un instant avant de &6revendre&7."
   erreur: "&7&l« &c&lSH &8&l» &7La vente a été &cinterrompue &7par une erreur, prévenez le staff."
@@ -126,10 +137,18 @@ lore:
   # Cours du marché d'un article ({pourcent} avec son signe)
   cours-hausse: "&7Cours du jour : &a{pourcent} % ▲"
   cours-baisse: "&7Cours du jour : &c{pourcent} % ▼"
-  # Évènement de prix sur un article : {nom}, {achat} et {vente} (« +20 % »)
-  evenement-vente: "&d✦ {nom} &8• &7vente &d{vente}"
-  evenement-achat: "&d✦ {nom} &8• &7achat &d{achat}"
+  # Évènement de prix sur un article : {nom}, {achat} et {vente} (effet réel pour ce joueur, « +40 % »),
+  # {achat-normal} et {vente-normal} (prix d'une unité sans l'évènement)
+  evenement-vente: "&d✦ {nom} &8• &d{vente} &7à la vente &8(&7au lieu de &8&m{vente-normal}&8)"
+  evenement-achat: "&d✦ {nom} &8• &d{achat} &7à l'achat &8(&7au lieu de &8&m{achat-normal}&8)"
   evenement-les-deux: "&d✦ {nom} &8• &7achat &d{achat}&7, vente &d{vente}"
+  # Le joueur a touché tout le bonus de l'évènement (plafond) : il voit le prix normal. {nom} {plafond}
+  evenement-plafond: "&d✦ {nom} &8• &7bonus déjà touché en entier"
+  # Lignes ajoutées au bouton d'une catégorie qu'un évènement actif touche (le bouton brille aussi).
+  # Jetons {evenement-…} (voir la section evenement plus bas) ; une ligne dont un jeton est vide disparaît.
+  categorie-evenement:
+    - ""
+    - "&d✦ {evenement} &8: &7{evenement-effet}"
   # Bouton de piles désactivé : la raison ({montant} qui manque, {quantite} qui ne tient pas)
   piles-argent: "&cIl vous manque &f{montant} SHCoins"
   piles-place: "&cPas assez de place pour &f{quantite} &cobjets"
@@ -196,7 +215,7 @@ admin:
     sens-vente: "Vente"
     sens-achat: "Achat"
   evenement:
-    usage: "{prefixe}Utilisation : &e/shshop evenement <list|start <id> [durée]|stop <id>>&7."
+    usage: "{prefixe}Utilisation : &e/shshop evenement <list|start <id> [durée]|stop <id>|bilan <id>>&7."
     inconnu: "{prefixe}Évènement inconnu : &c{id}&7."
     duree-invalide: "{prefixe}Durée illisible : &c{duree} &7(exemples : 30m, 2h, 1j)."
     aucun: "{prefixe}Aucun évènement dans evenements.yml."
@@ -212,6 +231,11 @@ admin:
     lance: "{prefixe}Évènement &a{nom} &7lancé{jusqua}."
     jusqua: " jusqu'au &e{date}"
     arrete: "{prefixe}Évènement &c{nom} &7arrêté."
+    # /shshop evenement bilan <id> : bonus de la période en cours. {nom} {joueurs} {total} {plafond} {au-plafond}
+    bilan: "{prefixe}&d{nom} &7: &a{joueurs} &7joueur(s) ont touché &a{total} SHCoins &7de bonus (plafond {plafond}, atteint par &e{au-plafond}&7)."
+    # {rang} {joueur} {bonus}
+    bilan-ligne: "&8  {rang}. &f{joueur} &7: &a+{bonus}"
+    bilan-inactif: "{prefixe}&c{nom} &7n'est pas en cours : pas de bilan."
   top:
     # {nombre}
     titre: "{prefixe}Classement des ventes : &e{nombre} &7articles."
@@ -240,8 +264,8 @@ admin:
 # Bâtons de vente (batons.yml)
 batons:
   # Vente faite : {montant}, {multiplicateur} (texte « multiplicateur » ci-dessous, vide pour un bâton x1), {utilisations}
-  # (utilisations restantes du bâton)
-  vendu: "&7&l« &a&lSH &8&l» &7Contenu du coffre vendu{multiplicateur} &8• &a+{montant} SHCoins &7(/money)"
+  # (utilisations restantes du bâton), {prime} (vente.prime : bonus d'un évènement de prix compris, vide sans bonus)
+  vendu: "&7&l« &a&lSH &8&l» &7Contenu du coffre vendu{multiplicateur} &8• &a+{montant} SHCoins{prime} &7(/money)"
   # {valeur} : le multiplicateur du bâton (« 1,30 »)
   multiplicateur: " (x{valeur} multiplicateur)"
   # Premier clic sur un conteneur (confirmation de batons.yml) : {montant} (prix de son contenu, multiplicateur compris),
@@ -259,3 +283,48 @@ batons:
   journal: "{joueur} -> vend {conteneur} en {monde} {x} {y} {z} au bâton {baton} (x{multiplicateur}) : {objets} pour {montant} SHCoins, {utilisations} utilisation(s) restante(s)"
   # Ajouté à {objets} quand la vente a plus de lots que journal.objets-max : {nombre}
   journal-autres: " et {nombre} autre(s)"
+
+# Ce qu'on dit d'un évènement de prix (bouton du menu principal, lignes des catégories, placeholders %shshop_evenement_…%).
+# Jetons des boutons (menu.yml) :
+#   {evenement}                  nom
+#   {evenement-description}      description de evenements.yml
+#   {evenement-resume}           resume de evenements.yml
+#   {evenement-effet}            effet (effet-vente, effet-achat ou effet-les-deux ci-dessous)
+#   {evenement-court}            effet en court (court-vente, court-achat, court-les-deux : « +40 % à la vente »)
+#   {evenement-fin}              fin de la période (« dimanche minuit »)
+#   {evenement-reste}            temps qui reste (« 1 j 4 h »)
+#   {evenement-objets}           nombre d'objets que l'évènement change (que le joueur a le droit de voir)
+#   {evenement-bonus}            bonus touché par le joueur pendant la période
+#   {evenement-plafond}          plafond du bonus (vide sans plafond)
+#   {evenement-plafond-reste}    bonus qui reste au joueur (vide sans plafond ou plafond atteint)
+#   {evenement-plafond-atteint}  plafond-atteint ci-dessous quand il est atteint (vide sinon)
+#   {evenement-sans-bonus}       textes sans-bonus.<canal> des canaux sans bonus de l'évènement
+#   {prochain} {prochain-description} {prochain-effet} {prochain-debut} {prochain-dans}   le prochain évènement
+evenement:
+  # {vente}/{achat} : pourcentage sans signe ; {sens}, {sens-vente}, {sens-achat} : plus ou moins ci-dessous
+  effet-vente: "se vendent &a{vente} {sens}&7"
+  effet-achat: "coûtent &a{achat} {sens}&7"
+  effet-les-deux: "se vendent &a{vente} {sens-vente}&7 et coûtent &a{achat} {sens-achat}&7"
+  plus: "plus cher"
+  moins: "moins cher"
+  # {evenement-court} et %shshop_evenement_court% : {vente}/{achat} avec leur signe (« +40 % »)
+  court-vente: "{vente} à la vente"
+  court-achat: "{achat} à l'achat"
+  court-les-deux: "{achat} à l'achat, {vente} à la vente"
+  # Fin d'une période : {jour} (« dimanche »), {date} (« 24/12 »), {heure} (« 18:00 ») ; minuit = fin du jour d'avant.
+  # « date » quand la fin est à plus de 6 jours
+  jour-minuit: "{jour} minuit"
+  jour-heure: "{jour} à {heure}"
+  date-minuit: "le {date} à minuit"
+  date-heure: "le {date} à {heure}"
+  # Début du prochain évènement : {jour} {date} {heure}
+  debut-jour: "{jour} {date}"
+  debut-heure: "{jour} {date} à {heure}"
+  # Durées : {j} {h} {m}
+  duree-jours: "{j} j {h} h"
+  duree-heures: "{h} h {m} min"
+  duree-minutes: "{m} min"
+  plafond-atteint: "&dBonus touché en entier"
+  # Canaux sans bonus d'un évènement (sans-bonus de evenements.yml) : une phrase par canal
+  sans-bonus:
+    coffre: "Pas de bonus pour la vente automatique des coffres."

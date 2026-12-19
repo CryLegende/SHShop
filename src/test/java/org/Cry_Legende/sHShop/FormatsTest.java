@@ -225,7 +225,9 @@ class FormatsTest {
         ConfigMenus m = ConfigMenus.lire(y, x -> true, avert::add);
         assertTrue(avert.isEmpty(), avert.toString());
         assertEquals(5, m.principal.lignes());
-        assertEquals(7, m.principal.boutons().size());
+        assertEquals(8, m.principal.boutons().size());
+        assertTrue(m.principal.boutons().stream().anyMatch(ConfigMenus.Bouton::siEvenement));
+        assertTrue(m.principal.boutons().stream().anyMatch(ConfigMenus.Bouton::siAucunEvenement));
         assertEquals(49, m.retour.premiere());
         assertEquals(ConfigMenus.BOUTONS_QUANTITE.size(), m.quantite.boutons().size());
         assertEquals(17, m.quantite.bouton("definir-64").premiere());

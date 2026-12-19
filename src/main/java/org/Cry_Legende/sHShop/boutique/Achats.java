@@ -56,10 +56,9 @@ public final class Achats {
         return pages >= 0 ? pages : placeInventaire(p, objet);
     }
 
-    /** Prix d'achat d'une unité pour ce joueur, ou -1. */
+    /** Prix d'achat d'une unité pour ce joueur (prix normal une fois son plafond d'évènement atteint), ou -1. */
     public double unite(Player p, EtatPrix etat, Article a) {
-        MoteurPrix m = plugin.prix();
-        return m.achat(etat, a, m.modificateurs(p));
+        return plugin.bonus().uniteAchat(p.getUniqueId(), etat, a, plugin.prix().modificateurs(p));
     }
 
     /** Ce que « Remplir l'inventaire » achèterait : autant que la place de l'inventaire porté et l'argent le permettent. */
@@ -87,17 +86,26 @@ public final class Achats {
         if (!eco.prete()) {
             return new Resultat(Statut.ECONOMIE_ABSENTE, 0, 0);
         }
-        double unite = unite(p, etat, a);
-        if (unite < 0) {
+        if (plugin.prix().achat(etat, a, plugin.prix().modificateurs(p)) < 0) {
             return new Resultat(Statut.IMPOSSIBLE, 0, 0);
         }
-        double total = MoteurPrix.total(unite, quantite);
+        // économie d'un évènement de prix limitée au plafond du joueur : estimée pour les contrôles, prise juste avant le
+        // prélèvement, rendue si l'achat n'aboutit pas
+        Bonus bonus = plugin.bonus();
+        double[] mods = plugin.prix().modificateurs(p);
+        double total = bonus.achat(p.getUniqueId(), etat, a, mods, quantite, canal, false).montant();
         if (!eco.a(p, total)) {
             return new Resultat(Statut.PAS_ARGENT, quantite, total);
         }
         ItemStack proto = a.prototype();
         if (place(p, proto) < quantite) {
             return new Resultat(Statut.PAS_DE_PLACE, quantite, total);
+        }
+        Bonus.Ajuste economie = bonus.achat(p.getUniqueId(), etat, a, mods, quantite, canal, true);
+        total = economie.montant();
+        if (!eco.a(p, total)) {
+            bonus.annuler(p.getUniqueId(), economie);
+            return new Resultat(Statut.PAS_ARGENT, quantite, total);
         }
         double avant = eco.solde(p);
         boolean preleve;
@@ -110,6 +118,7 @@ public final class Achats {
                     + (preleve ? "prélevé quand même" : "non prélevé") + ")", e);
         }
         if (!preleve) {
+            bonus.annuler(p.getUniqueId(), economie);
             return new Resultat(Statut.ERREUR, quantite, total);
         }
         try {
@@ -117,10 +126,14 @@ public final class Achats {
         } catch (RuntimeException | LinkageError e) {
             // rien n'a pu être donné : argent rendu
             eco.verser(p, total);
+            bonus.annuler(p.getUniqueId(), economie);
             plugin.getLogger().log(Level.SEVERE, "Achat de " + quantite + " " + a.cle + " par " + p.getName() + " non livré, remboursé", e);
             return new Resultat(Statut.ERREUR, quantite, total);
         }
         noter(p, a, proto, quantite, total, canal, Journal.Type.ACHAT);
+        if (economie.plafondAtteint()) {
+            plugin.annoncerPlafond(p, economie.evenement());
+        }
         return new Resultat(Statut.OK, quantite, total);
     }
 

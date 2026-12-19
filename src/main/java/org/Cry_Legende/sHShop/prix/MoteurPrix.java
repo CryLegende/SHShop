@@ -49,13 +49,22 @@ public final class MoteurPrix {
 
     /** Prix de vente d'une unité, ou -1 si l'article ne se vend pas. */
     public double vente(EtatPrix e, Article article, double[] mods) {
+        return vente(e, article, mods, true);
+    }
+
+    /**
+     * Prix de vente d'une unité, avec ou sans les évènements de prix (sans : le prix normal, pour le bonus d'un
+     * évènement et le prix barré), ou -1 si l'article ne se vend pas. La vente ne dépasse jamais l'achat calculé de la
+     * même façon ({@code venteSousAchat}).
+     */
+    public double vente(EtatPrix e, Article article, double[] mods, boolean evenements) {
         Article a = e.resoudre(article);
         if (a == null || !a.vendable()) {
             return -1;
         }
-        double v = a.vente * mods[1] * e.evenementVente(a) * e.marcheVente(a);
+        double v = a.vente * mods[1] * (evenements ? e.evenementVente(a) : 1.0) * e.marcheVente(a);
         if (venteSousAchat && a.achetable()) {
-            double achat = achat(e, a, mods);
+            double achat = achat(e, a, mods, evenements);
             if (achat >= 0) {
                 v = Math.min(v, achat);
             }
@@ -66,11 +75,16 @@ public final class MoteurPrix {
 
     /** Prix d'achat d'une unité, ou -1 si l'article ne s'achète pas. */
     public double achat(EtatPrix e, Article article, double[] mods) {
+        return achat(e, article, mods, true);
+    }
+
+    /** Prix d'achat d'une unité, avec ou sans les évènements de prix, ou -1 si l'article ne s'achète pas. */
+    public double achat(EtatPrix e, Article article, double[] mods, boolean evenements) {
         Article a = e.resoudre(article);
         if (a == null || !a.achetable()) {
             return -1;
         }
-        double v = a.achat * mods[0] * e.evenementAchat(a) * e.marcheAchat(a);
+        double v = a.achat * mods[0] * (evenements ? e.evenementAchat(a) : 1.0) * e.marcheAchat(a);
         return v > 0 ? v : achatGratuit ? 0 : -1;
     }
 

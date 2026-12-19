@@ -215,14 +215,14 @@ public final class Batons implements Listener {
     /** Premier clic : le prix, sans rien retirer. Le clic continue (le conteneur s'ouvre) ; rien à vendre : il s'arrête. */
     private void demander(PlayerInteractEvent e, Player p, Baton b, Conteneurs.Trouve trouve, Block bloc, Tarif tarif, long jusqua) {
         trouve.conteneur().piles(bloc, p, tarif::estimer, false);
-        double total = tarif.estimation();
+        double total = tarif.estimationAjustee(plugin.bonus(), CANAL, b.multiplicateur());
         if (!(total > 0)) {
             t().envoyer(p, "batons.rien");
             e.setCancelled(true);
             return;
         }
         confirmations.put(p.getUniqueId(), new Confirmation(bloc.getWorld().getUID(), bloc.getX(), bloc.getY(), bloc.getZ(), jusqua));
-        t().envoyer(p, "batons.confirmation", "montant", Montants.nombre(total * b.multiplicateur()),
+        t().envoyer(p, "batons.confirmation", "montant", Montants.nombre(total),
                 "multiplicateur", ObjetsBatons.multiplicateur(b.multiplicateur()));
     }
 
@@ -244,6 +244,7 @@ public final class Batons implements Listener {
         double[] verses = new double[0];
         int declares = 0;
         double aVerser = 0;
+        double primeAvant = 0;
         boolean paye = false;
         // ce qui retourne au conteneur si la vente n'aboutit pas : tout, puis seulement ce qui se vend
         List<ItemStack> aRendre = retirees;
@@ -270,6 +271,7 @@ public final class Batons implements Listener {
             }
             montants = new double[lots.size()];
             verses = new double[lots.size()];
+            primeAvant = plugin.bonus().toucheTotal(p.getUniqueId(), plugin.prix().etat());
             for (int i = 0; i < lots.size(); i++) {
                 Tarif.Lot l = lots.get(i);
                 montants[i] = l.valeur * mult;
@@ -296,7 +298,8 @@ public final class Batons implements Listener {
             return;
         }
         int restantes = user(p, main, b, o);
-        t().envoyer(p, "batons.vendu", "montant", Montants.nombre(aVerser),
+        double prime = Math.max(0, plugin.bonus().toucheTotal(p.getUniqueId(), plugin.prix().etat()) - primeAvant);
+        t().envoyer(p, "batons.vendu", "montant", Montants.nombre(aVerser), "prime", plugin.textePrime(prime),
                 "multiplicateur", mult == 1.0 ? "" : t().texte("batons.multiplicateur", "valeur", ObjetsBatons.multiplicateur(mult)),
                 "utilisations", String.valueOf(Math.max(0, restantes)));
         journal(p, b, trouve, bloc, lots, aVerser, restantes);

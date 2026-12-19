@@ -17,7 +17,7 @@ public final class ConfigMenus {
 
     /** Un bouton : ses cases, son objet et ce qu'il fait (une seule action renseignée). */
     public record Bouton(String id, int[] cases, DescriptionObjet objet, String categorie, List<String> commandes, String action,
-                         boolean siEvenement, String commande) {
+                         boolean siEvenement, String commande, boolean siAucunEvenement) {
         public int premiere() {
             return cases.length == 0 ? -1 : cases[0];
         }
@@ -190,7 +190,8 @@ public final class ConfigMenus {
         String action = s.getString("action", "");
         return new Bouton(id, cases, objet, categorie.isBlank() ? null : categorie.strip().toLowerCase(java.util.Locale.ROOT),
                 List.copyOf(s.getStringList("commandes")), action.isBlank() ? null : action.strip().toLowerCase(java.util.Locale.ROOT),
-                s.getBoolean("si-evenement", false), s.getString("commande", ""));
+                "true".equalsIgnoreCase(String.valueOf(s.get("si-evenement", false)).strip()), s.getString("commande", ""),
+                "aucun".equalsIgnoreCase(String.valueOf(s.get("si-evenement", "")).strip()));
     }
 
     /** Cases écrites en liste : nombres ou plages « 0-26 », gardées dans l'ordre, sans doublon ni case hors du menu. */

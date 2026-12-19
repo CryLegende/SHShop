@@ -7,6 +7,7 @@ import org.Cry_Legende.sHShop.Textes;
 import org.Cry_Legende.sHShop.catalogue.Article;
 import org.Cry_Legende.sHShop.prix.Bareme;
 import org.Cry_Legende.sHShop.prix.EtatPrix;
+import org.Cry_Legende.sHShop.prix.Evenements;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
@@ -195,8 +196,9 @@ public final class Actions {
         }
         dernierPages.put(p.getUniqueId(), maintenant);
         long[] quantite = {0};
-        double[] montant = {0};
+        double[] montant = {0, 0};
         Bareme.Tranche[] tranche = {null};
+        Evenements.EvenementPrix[] plafond = {null};
         boolean[] erreur = {false};
         Ventes ventes = plugin.ventes();
         int pages = 0;
@@ -205,11 +207,11 @@ public final class Actions {
             pages = plugin.pages().appliquerAuxPages(p, "vendre_pages", page -> {
                 EtatPrix etat = plugin.prix().etat();
                 Ventes.Bilan b = ventes.vendreInventaire(p, etat, ventes.lireInventaire(p, etat, null, -1, true), "vendre");
-                cumuler(b, quantite, montant, tranche, erreur);
+                cumuler(b, quantite, montant, tranche, erreur, plafond);
             });
             EtatPrix etat = plugin.prix().etat();
             cumuler(ventes.vendreInventaire(p, etat, ventes.lireInventaire(p, etat, null, -1, false), "vendre"),
-                    quantite, montant, tranche, erreur);
+                    quantite, montant, tranche, erreur, plafond);
         } catch (RuntimeException | LinkageError e) {
             plugin.getLogger().log(Level.SEVERE, "/vendre pages de " + p.getName() + " interrompu", e);
             erreur[0] = true;
@@ -224,15 +226,21 @@ public final class Actions {
             return;
         }
         plugin.textes().envoyer(p, "vente.pages", "quantite", Montants.nombre(quantite[0]), "pages", String.valueOf(pages + 1),
-                "montant", Montants.nombre(montant[0]));
+                "montant", Montants.nombre(montant[0]), "prime", plugin.textePrime(montant[1]));
         plugin.annoncerBareme(p, tranche[0]);
+        plugin.annoncerPlafond(p, plafond[0]);
         r.sonVenteTout.jouer(p);
     }
 
-    private void cumuler(Ventes.Bilan b, long[] quantite, double[] montant, Bareme.Tranche[] tranche, boolean[] erreur) {
+    private void cumuler(Ventes.Bilan b, long[] quantite, double[] montant, Bareme.Tranche[] tranche, boolean[] erreur,
+                         Evenements.EvenementPrix[] plafond) {
         if (b.ok()) {
             quantite[0] += b.quantite();
             montant[0] += b.net();
+            montant[1] += b.prime();
+            if (b.plafondAtteint() != null) {
+                plafond[0] = b.plafondAtteint();
+            }
             if (b.bareme() != null) {
                 tranche[0] = plugin.reglages().bareme.tranche(b.bareme().avant() + b.brut());
             }
@@ -251,14 +259,17 @@ public final class Actions {
         Reglages r = plugin.reglages();
         switch (b.statut()) {
             case OK -> {
+                String prime = plugin.textePrime(b.prime());
                 if (objet == null) {
-                    t.envoyer(p, cle, "quantite", Montants.nombre(b.quantite()), "montant", Montants.nombre(b.net()));
+                    t.envoyer(p, cle, "quantite", Montants.nombre(b.quantite()), "montant", Montants.nombre(b.net()), "prime", prime);
                 } else {
-                    t.envoyer(p, cle, "quantite", Montants.nombre(b.quantite()), "objet", objet, "montant", Montants.nombre(b.net()));
+                    t.envoyer(p, cle, "quantite", Montants.nombre(b.quantite()), "objet", objet, "montant", Montants.nombre(b.net()),
+                            "prime", prime);
                 }
                 if (b.bareme() != null) {
                     plugin.annoncerBareme(p, r.bareme.tranche(b.bareme().avant() + b.brut()));
                 }
+                plugin.annoncerPlafond(p, b.plafondAtteint());
                 (tout ? r.sonVenteTout : r.sonVente).jouer(p);
                 return true;
             }

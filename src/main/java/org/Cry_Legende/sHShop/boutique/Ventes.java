@@ -10,6 +10,7 @@ import org.Cry_Legende.sHShop.donnees.Journal;
 import org.Cry_Legende.sHShop.donnees.TotauxJour;
 import org.Cry_Legende.sHShop.prix.Bareme;
 import org.Cry_Legende.sHShop.prix.EtatPrix;
+import org.Cry_Legende.sHShop.prix.Evenements;
 import org.Cry_Legende.sHShop.prix.MoteurPrix;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
@@ -30,11 +31,18 @@ public final class Ventes {
 
     public enum Statut { OK, RIEN, PAIEMENT_REFUSE, ECONOMIE_ABSENTE }
 
-    /** Résultat d'une vente : objets vendus, montant touché, brut, et le barème s'il a retenu quelque chose. */
+    /**
+     * Résultat d'une vente : objets vendus, montant touché, brut, le barème s'il a retenu quelque chose, le bonus des
+     * évènements de prix compris dans le brut, et l'évènement dont la vente a atteint le plafond (null sinon).
+     */
     public record Bilan(Statut statut, long quantite, double net, double brut, TotauxJour.Application bareme, List<Panier.Groupe> groupes,
-                        long nanosArgent) {
+                        long nanosArgent, double prime, Evenements.EvenementPrix plafondAtteint) {
         public boolean ok() {
             return statut == Statut.OK;
+        }
+
+        static Bilan echec(Statut s) {
+            return new Bilan(s, 0, 0, 0, null, List.of(), 0, 0, null);
         }
     }
 
@@ -158,11 +166,11 @@ public final class Ventes {
 
     private Bilan vendre(Player p, EtatPrix etat, Panier panier, String canal, Runnable retirer, Runnable remettre) {
         if (panier.vide()) {
-            return new Bilan(Statut.RIEN, 0, 0, 0, null, List.of(), 0);
+            return Bilan.echec(Statut.RIEN);
         }
         Economie eco = plugin.economie();
         if (!eco.prete()) {
-            return new Bilan(Statut.ECONOMIE_ABSENTE, 0, 0, 0, null, List.of(), 0);
+            return Bilan.echec(Statut.ECONOMIE_ABSENTE);
         }
         MoteurPrix moteur = plugin.prix();
         double[] mods = moteur.modificateurs(p);
@@ -172,14 +180,26 @@ public final class Ventes {
             g.unite = moteur.vente(etat, g.article, mods);
             if (g.unite <= 0) {
                 // un article qui ne rapporte rien ne se vend pas : rien n'est retiré
-                return new Bilan(Statut.RIEN, 0, 0, 0, null, List.of(), 0);
+                return Bilan.echec(Statut.RIEN);
             }
             g.brut = MoteurPrix.total(g.unite, g.quantite);
+        }
+        UUID uuid = p.getUniqueId();
+        // bonus des évènements de prix : retiré sur un canal sans bonus, limité au plafond du joueur (pris d'un coup)
+        Bonus bonus = plugin.bonus();
+        List<Bonus.Ajuste> primes = new java.util.ArrayList<>(panier.groupes.size());
+        Evenements.EvenementPrix plafond = null;
+        for (Panier.Groupe g : panier.groupes) {
+            Bonus.Ajuste aj = bonus.vente(uuid, etat, g.article, mods, g.brut, canal, true);
+            primes.add(aj);
+            g.brut = aj.montant();
+            if (aj.plafondAtteint()) {
+                plafond = aj.evenement();
+            }
             brut += g.brut;
             quantite += g.quantite;
         }
         brut = MoteurPrix.arrondir(brut);
-        UUID uuid = p.getUniqueId();
         Bareme bareme = plugin.reglages().bareme;
         TotauxJour.Application app = plugin.totaux().appliquer(uuid, brut, bareme);
         double net = app.net();
@@ -189,6 +209,7 @@ public final class Ventes {
         } catch (RuntimeException e) {
             remettre.run();
             plugin.totaux().annuler(uuid, brut, net);
+            primes.forEach(aj -> bonus.annuler(uuid, aj));
             throw e;
         }
         double avant = eco.solde(p);
@@ -206,16 +227,20 @@ public final class Ventes {
         if (!paye) {
             remettre.run();
             plugin.totaux().annuler(uuid, brut, net);
+            primes.forEach(aj -> bonus.annuler(uuid, aj));
             plugin.getLogger().warning("Vente de " + p.getName() + " refusée par l'économie (" + Montants.nombre(net) + ") : objets rendus");
-            return new Bilan(Statut.PAIEMENT_REFUSE, 0, 0, 0, null, List.of(), 0);
+            return Bilan.echec(Statut.PAIEMENT_REFUSE);
         }
+        // vente payée. Le barème a gardé une part de la vente : le bonus n'est pris sur le plafond que pour ce que le joueur
+        // touche, le reste lui est rendu
+        double prime = bonus.apresBareme(uuid, primes, brut > 0 ? net / brut : 1);
         try {
             noter(p, panier, canal);
         } catch (RuntimeException e) {
             // payé et retiré : la vente est faite, seul son suivi a échoué
             plugin.getLogger().log(java.util.logging.Level.SEVERE, "Suivi de la vente de " + p.getName() + " en erreur", e);
         }
-        return new Bilan(Statut.OK, quantite, net, brut, net < brut - 0.004 ? app : null, panier.groupes, argent);
+        return new Bilan(Statut.OK, quantite, net, brut, net < brut - 0.004 ? app : null, panier.groupes, argent, prime, plafond);
     }
 
     /** Répartit le montant touché entre groupes et lots, au prorata du brut (le dernier prend le reste). */

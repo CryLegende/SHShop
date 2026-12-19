@@ -26,7 +26,12 @@ principal:
   #   commandes: ['[joueur] heads', '[console] give {joueur} stone']   commandes lancées au clic ([joueur] : par le
   #                                joueur, sans évènement de commande ; [console] : par la console, {joueur} = son pseudo)
   #   action: recherche            demande le nom d'un objet et montre les articles qui lui ressemblent
-  # si-evenement: true : le bouton n'apparaît que pendant un évènement de prix ({evenement} = son nom)
+  # si-evenement: true : le bouton n'apparaît que pendant un évènement de prix, une fois par évènement actif (le n-ième
+  #   dans la n-ième case de « cases »), avec l'icône de l'évènement (icone de evenements.yml) ; son clic ouvre les objets
+  #   que l'évènement change. Jetons {evenement-…} : section evenement de messages.yml. Une ligne de description dont un
+  #   jeton est vide disparaît.
+  # si-evenement: aucun : le bouton n'apparaît que sans évènement en cours et s'il y en a un prochain (jetons {prochain-…})
+  # Le bouton d'une catégorie qu'un évènement touche brille et reçoit les lignes lore.categorie-evenement de messages.yml.
   boutons:
     blocs:
       case: 13
@@ -82,15 +87,35 @@ principal:
           - "%shshop_top_4%"
           - "%shshop_top_5%"
     evenement:
-      case: 4
+      cases: [4]
       objet:
         materiau: NETHER_STAR
+        brillant: true
         nom: "&d&l{evenement}"
         lore:
           - ""
-          - " &8• &7Un évènement de prix est en cours :"
-          - "&7regardez les articles marqués &d✦&7."
+          - " &8• &7{evenement-description}"
+          - "&7{evenement-effet} au /shop."
+          - ""
+          - " &8• &7Fin : &f{evenement-fin} &8(dans {evenement-reste})"
+          - " &8• &7Votre bonus : &a+{evenement-bonus} &7sur &a{evenement-plafond} SHCoins"
+          - " &8• {evenement-plafond-atteint}"
+          - " &8• &7{evenement-sans-bonus}"
+          - ""
+          - "&e➜ Cliquez pour voir les {evenement-objets} objets"
       si-evenement: true
+    evenement-prochain:
+      case: 4
+      objet:
+        materiau: CLOCK
+        nom: "&7Prochain : &f{prochain}"
+        lore:
+          - ""
+          - " &8• &7{prochain-description}"
+          - "&7{prochain-effet} au /shop."
+          - ""
+          - " &8• &7Début : &f{prochain-debut} &8(dans {prochain-dans})"
+      si-evenement: aucun
     vitres-grises:
       cases: [3, 5, 10, 11, 15, 16, 18, 26, 28, 34, 39, 41]
       objet:

@@ -2,6 +2,7 @@ package org.Cry_Legende.sHShop.menus;
 
 import org.Cry_Legende.sHShop.SHShop;
 import org.Cry_Legende.sHShop.catalogue.Article;
+import org.Cry_Legende.sHShop.prix.Evenements;
 import org.Cry_Legende.sHShop.catalogue.Categorie;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
@@ -74,6 +75,29 @@ public final class Menus implements Listener {
 
     public void ouvrirRecherche(Player p, String texte, List<Article> resultats, int page) {
         new MenuArticles(plugin, this, p, null, texte, resultats, page).ouvrir();
+    }
+
+    void ouvrirListe(Player p, String texte, List<Article> articles, int page, String titre) {
+        new MenuArticles(plugin, this, p, null, texte, articles, page, titre).ouvrir();
+    }
+
+    /** Les objets d'un évènement de prix actif (bouton du menu principal) ; s'il vient de finir : le menu principal. */
+    public void ouvrirEvenement(Player p, String id) {
+        Evenements.EvenementPrix e = null;
+        for (Evenements.EvenementPrix x : plugin.prix().etat().actifs) {
+            if (x.id().equals(id)) {
+                e = x;
+            }
+        }
+        List<Article> articles = e == null ? List.of() : plugin.jetons().articles(e, p);
+        if (articles.isEmpty()) {
+            plugin.textes().envoyer(p, "boutique.evenement-fini");
+            plugin.reglages().sonRefus.jouer(p);
+            ouvrirPrincipal(p);
+            return;
+        }
+        ouvrirListe(p, e.nom(), articles, 1, plugin.textes().texte("boutique.evenement-titre"));
+        plugin.reglages().sonCategorie.jouer(p);
     }
 
     public void ouvrirQuantite(Player p, Article a, boolean achat, int quantite, Runnable retour) {

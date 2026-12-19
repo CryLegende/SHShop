@@ -92,4 +92,35 @@ class EvenementsTest {
         assertNull(Evenements.fenetre(ev.evenement("main"), ms("2026-12-19 00:00")));
         assertTrue(ev.evenement("main").commandesDebut().isEmpty());
     }
+
+    @Test
+    void plafondCanauxSansBonusEtTextes() throws Exception {
+        List<String> av = new ArrayList<>();
+        Evenements ev = lire("""
+                evenements:
+                  recoltes:
+                    nom: Week-end des récoltes
+                    cibles: {categories: [agriculture]}
+                    vente: 40
+                    description: 'Les objets de la catégorie Agriculture'
+                    resume: 'vos récoltes se vendent {vente} plus cher'
+                    plafond: 50000
+                    sans-bonus: [Coffre]
+                  batisseurs:
+                    nom: Bâtisseurs
+                    cibles: {categories: [blocs]}
+                    achat: -15
+                    plafond: -3
+                """, av);
+        Evenements.EvenementPrix r = ev.evenement("recoltes");
+        assertEquals(50_000, r.plafond(), 1e-9);
+        assertTrue(r.plafonne());
+        assertTrue(r.sansBonus("coffre"));
+        assertFalse(r.sansBonus("baton"));
+        assertEquals("vos récoltes se vendent 40 % plus cher", r.texte(r.resume()));
+        Evenements.EvenementPrix b = ev.evenement("batisseurs");
+        assertFalse(b.plafonne());
+        assertEquals("15 %", Evenements.EvenementPrix.pourcentSansSigne(b.achat()));
+        assertEquals(1, av.size(), av.toString());
+    }
 }

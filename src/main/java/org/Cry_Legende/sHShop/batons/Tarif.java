@@ -31,12 +31,15 @@ final class Tarif {
     static final class Lot {
         final ItemStack modele;
         final double unite;
+        final Article article;
         long quantite;
         double valeur;
+        double estime;
 
-        Lot(ItemStack modele, double unite) {
+        Lot(ItemStack modele, double unite, Article article) {
             this.modele = modele;
             this.unite = unite;
+            this.article = article;
         }
     }
 
@@ -94,11 +97,32 @@ final class Tarif {
             return false;
         }
         estimation += l.unite * objet.getAmount();
+        l.estime += l.unite * objet.getAmount();
         return true;
     }
 
     double estimation() {
         return estimation;
+    }
+
+    /**
+     * Ce que la vente estimée rapporterait vraiment à ce joueur : bonus d'évènement retiré sur un canal sans bonus et
+     * limité à son plafond (sans rien prendre dessus), {@code multiplicateur} du bâton compris.
+     */
+    double estimationAjustee(org.Cry_Legende.sHShop.boutique.Bonus bonus, String canal, double multiplicateur) {
+        List<org.Cry_Legende.sHShop.boutique.Bonus.Ligne> lignes = new ArrayList<>();
+        double horsCatalogue = 0;
+        for (Lot l : lots) {
+            if (l.estime <= 0) {
+                continue;
+            }
+            if (l.article == null) {
+                horsCatalogue += l.estime * multiplicateur;
+            } else {
+                lignes.add(new org.Cry_Legende.sHShop.boutique.Bonus.Ligne(l.article, l.estime * multiplicateur));
+            }
+        }
+        return horsCatalogue + bonus.estimer(joueur.getUniqueId(), etat, mods, lignes, canal);
     }
 
     /** Une pile retirée par la vente : comptée dans son lot. Rend sa valeur (prix d'un exemplaire fois la quantité). */
@@ -137,7 +161,8 @@ final class Tarif {
                 return l;
             }
         }
-        Lot l = new Lot(objet.asOne(), prix(objet));
+        Article a = article(objet);
+        Lot l = new Lot(objet.asOne(), a == null ? 0 : prix(a), a);
         // une variante hors de la liste n'est pas retenue, mais ce qu'elle vend compte quand même (lot à part)
         lots.add(l);
         if (memeType.size() < VARIANTES_MAX) {
@@ -147,14 +172,16 @@ final class Tarif {
         return l;
     }
 
-    private double prix(ItemStack objet) {
+    /** L'article vendu pour cet objet, ou null s'il ne se vend pas (bâton, article protégé, aucun article). */
+    private Article article(ItemStack objet) {
         if (estUnBaton.test(objet)) {
-            return 0;
+            return null;
         }
         Article a = etat.catalogue.pourVente(objet, joueur);
-        if (a == null || ventes.protege(a, objet)) {
-            return 0;
-        }
+        return a == null || ventes.protege(a, objet) ? null : a;
+    }
+
+    private double prix(Article a) {
         double v = moteur.vente(etat, a, mods);
         return v > 0 ? v : 0;
     }

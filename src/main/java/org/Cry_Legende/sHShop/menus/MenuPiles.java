@@ -43,13 +43,15 @@ final class MenuPiles extends MenuShop {
     protected void remplir() {
         EtatPrix etat = plugin.prix().etat();
         MoteurPrix moteur = plugin.prix();
-        double unite = moteur.achat(etat, article, moteur.modificateurs(joueur));
+        double[] mods = moteur.modificateurs(joueur);
+        double unite = moteur.achat(etat, article, mods);
         double solde = plugin.economie().solde(joueur);
         int place = plugin.achats().place(joueur, article.prototype());
         int[] cases = p.cases();
         for (int n = p.de(), i = 0; n <= p.a() && i < cases.length; n++, i++) {
             int quantite = n * pile;
-            double prix = MoteurPrix.total(Math.max(0, unite), quantite);
+            // économie d'un évènement limitée au plafond du joueur, comme à l'achat
+            double prix = unite < 0 ? 0 : plugin.bonus().achat(joueur.getUniqueId(), etat, article, mods, quantite, "menu", false).montant();
             String raison = prix > solde ? plugin.textes().texte("lore.piles-argent", "montant", Montants.nombre(prix - solde))
                     : quantite > place ? plugin.textes().texte("lore.piles-place", "quantite", Montants.nombre(quantite)) : null;
             DescriptionObjet d = raison == null ? p.bouton() : p.impossible();
