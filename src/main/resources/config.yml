@@ -66,6 +66,8 @@
 #                                    l'objet ne se vend / ne s'achète pas)
 #   %shshop_cours_<MATERIAU>%        cours du marché de l'objet (« +6 % »)
 #   %shshop_ventes%                  nombre de ventes du joueur (une vente = une opération payée : un clic, un /vendre, tout un /vendre pages)
+#   %shshop_ventes_montant%          SHCoins touchés par le joueur en vendant depuis le début, sur les canaux de
+#                                    compteur-montant.canaux (nombre entier, sans espace)
 #   %shshop_ventes_jour%             ce que le joueur a gagné en vendant aujourd'hui (tous canaux)
 #   %shshop_evenement%               nom de l'évènement de prix en cours (vide sinon)
 #   %shshop_evenement_<quoi>%        le premier évènement en cours, pour ce joueur (vide sans évènement) : description,
@@ -270,6 +272,16 @@ classement:
   # Abréviations de {quantite} et {montant} : milliers, puis millions ({valeur} à un chiffre après la virgule)
   milliers: "{valeur}k"
   millions: "{valeur}m"
+
+# Montant vendu de chaque joueur (%shshop_ventes_montant%), cumulé depuis le début : ce qu'il a touché, barème déduit
+compteur-montant:
+  # Canaux comptés (mêmes noms que classement.canaux). La vente automatique des coffres (coffre) n'y est pas : une tâche
+  # « vendre pour X » demande de vendre soi-même.
+  canaux:
+    - menu
+    - vendre
+    - depot
+    - baton
 
 # Rachat (/rachat) : les ventes récentes de chaque joueur, regroupées par objet identique, rachetables au prix touché
 rachat:

@@ -33,6 +33,9 @@ public final class Placeholders {
             case "ventes" -> {
                 return joueur == null ? "0" : String.valueOf(plugin.compteur().ventes(joueur.getUniqueId()));
             }
+            case "ventes_montant" -> {
+                return joueur == null ? "0" : String.valueOf((long) Math.floor(plugin.compteur().montant(joueur.getUniqueId())));
+            }
             case "ventes_jour" -> {
                 return joueur == null ? "0" : Montants.nombre(plugin.totaux().net(joueur.getUniqueId()));
             }

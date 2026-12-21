@@ -177,6 +177,9 @@ final class ApiShop implements SHShopAPI {
             if (r.classementCanaux.contains(c)) {
                 plugin.classement().ajouter(cle, objet.getType(), quantite, app.net());
             }
+            if (r.compteurMontantCanaux.contains(c)) {
+                plugin.compteur().ajouterMontant(uuid, app.net());
+            }
             // le barème n'est jamais silencieux : le joueur est prévenu quand une vente lui fait franchir un seuil
             Bareme.Tranche avant = b.tranche(app.avant());
             Bareme.Tranche apres = b.tranche(app.avant() + brut);
@@ -233,6 +236,9 @@ final class ApiShop implements SHShopAPI {
                 Journal.Type.VENTE, canalVente, cle, objet.getType().name(), -quantite, -verse, -brut, false));
         if (plugin.reglages().classementCanaux.contains(canalVente)) {
             plugin.classement().retirer(cle, quantite, verse);
+        }
+        if (plugin.reglages().compteurMontantCanaux.contains(canalVente)) {
+            plugin.compteur().ajouterMontant(uuid, -verse);
         }
     }
 }

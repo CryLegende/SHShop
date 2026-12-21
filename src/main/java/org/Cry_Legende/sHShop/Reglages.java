@@ -77,6 +77,8 @@ public final class Reglages {
     public final Set<Material> rachatIgnores;
     public final Set<String> rachatCanaux;
 
+    public final Set<String> compteurMontantCanaux;
+
     public final boolean depotVenteFermeture;
 
     public final boolean dialoguesActifs;
@@ -163,6 +165,7 @@ public final class Reglages {
         this.modificateurs = Modificateurs.lire(c, log::warning);
 
         this.classementCanaux = minuscules(c.getStringList("classement.canaux"));
+        this.compteurMontantCanaux = minuscules(c.getStringList("compteur-montant.canaux"));
         this.classementTaille = Math.clamp(c.getInt("classement.taille", 10), 1, 100);
         this.classementFormat = c.getString("classement.format", "");
         this.milliers = c.getString("classement.milliers", "{valeur}k");

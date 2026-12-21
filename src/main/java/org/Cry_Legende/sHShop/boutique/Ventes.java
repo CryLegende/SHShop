@@ -283,10 +283,12 @@ public final class Ventes {
         boolean rachat = r.rachatCanaux.contains(canal);
         boolean evenement = SHShopVenteEvent.getHandlerList().getRegisteredListeners().length > 0;
         boolean payee = false;
+        double touche = 0;
         for (Panier.Groupe g : panier.groupes) {
             Article a = g.article;
             if (g.net > 0) {
                 payee = true;
+                touche += g.net;
             }
             if (classement) {
                 plugin.classement().ajouter(a.cle, a.materiau, g.quantite, g.net);
@@ -304,6 +306,9 @@ public final class Ventes {
         }
         if (compter && payee) {
             plugin.compteur().ajouter(uuid, 1);
+        }
+        if (touche > 0 && r.compteurMontantCanaux.contains(canal)) {
+            plugin.compteur().ajouterMontant(uuid, touche);
         }
     }
 }
