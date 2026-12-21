@@ -182,7 +182,10 @@ public final class Actions {
         vendreArticle(p, a, "vendre", "vente.main-tout");
     }
 
-    /** /vendre pages : chaque autre page (posée par SHInventoryPages), puis l'inventaire porté ; un seul message. */
+    /**
+     * /vendre pages : chaque autre page (posée par SHInventoryPages), puis l'inventaire porté ; un seul message et une seule
+     * vente dans %shshop_ventes%.
+     */
     public void vendrePages(Player p) {
         if (!ouverte(p)) {
             return;
@@ -206,11 +209,11 @@ public final class Actions {
             // pages d'abord : la copie gardée par SHInventoryPages juste avant contient aussi l'inventaire porté intact
             pages = plugin.pages().appliquerAuxPages(p, "vendre_pages", page -> {
                 EtatPrix etat = plugin.prix().etat();
-                Ventes.Bilan b = ventes.vendreInventaire(p, etat, ventes.lireInventaire(p, etat, null, -1, true), "vendre");
+                Ventes.Bilan b = ventes.vendreInventaire(p, etat, ventes.lireInventaire(p, etat, null, -1, true), "vendre", false);
                 cumuler(b, quantite, montant, tranche, erreur, plafond);
             });
             EtatPrix etat = plugin.prix().etat();
-            cumuler(ventes.vendreInventaire(p, etat, ventes.lireInventaire(p, etat, null, -1, false), "vendre"),
+            cumuler(ventes.vendreInventaire(p, etat, ventes.lireInventaire(p, etat, null, -1, false), "vendre", false),
                     quantite, montant, tranche, erreur, plafond);
         } catch (RuntimeException | LinkageError e) {
             plugin.getLogger().log(Level.SEVERE, "/vendre pages de " + p.getName() + " interrompu", e);
@@ -225,6 +228,7 @@ public final class Actions {
             }
             return;
         }
+        plugin.compteur().ajouter(p.getUniqueId(), 1);
         plugin.textes().envoyer(p, "vente.pages", "quantite", Montants.nombre(quantite[0]), "pages", String.valueOf(pages + 1),
                 "montant", Montants.nombre(montant[0]), "prime", plugin.textePrime(montant[1]));
         plugin.annoncerBareme(p, tranche[0]);

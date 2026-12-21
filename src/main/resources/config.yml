@@ -65,7 +65,7 @@
 #   %shshop_prix_vente_<MATERIAU>%   %shshop_prix_achat_<MATERIAU>%   prix d'une unité pour le joueur (vide si
 #                                    l'objet ne se vend / ne s'achète pas)
 #   %shshop_cours_<MATERIAU>%        cours du marché de l'objet (« +6 % »)
-#   %shshop_ventes%                  nombre de ventes du joueur (une vente payée = un article vendu dans une opération)
+#   %shshop_ventes%                  nombre de ventes du joueur (une vente = une opération payée : un clic, un /vendre, tout un /vendre pages)
 #   %shshop_ventes_jour%             ce que le joueur a gagné en vendant aujourd'hui (tous canaux)
 #   %shshop_evenement%               nom de l'évènement de prix en cours (vide sinon)
 #   %shshop_evenement_<quoi>%        le premier évènement en cours, pour ce joueur (vide sans évènement) : description,

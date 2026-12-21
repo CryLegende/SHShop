@@ -12,8 +12,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Logger;
 
 /**
- * Nombre de ventes de chaque joueur (%shshop_ventes%) : une vente = un article vendu et payé dans une opération de la
- * boutique (menus, /vendre, menu de dépôt). Gardé dans donnees/ventes.yml (« joueurs: <uuid>: <n> »).
+ * Nombre de ventes de chaque joueur (%shshop_ventes%) : une vente = une opération de la boutique payée (un clic de menu,
+ * un /vendre, une fermeture du menu de dépôt, tout un /vendre pages), quel que soit le nombre d'objets différents vendus. Gardé dans donnees/ventes.yml (« joueurs: <uuid>: <n> »).
  */
 public final class CompteurVentes {
 

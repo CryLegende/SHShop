@@ -133,10 +133,19 @@ public final class Ventes {
      * Vend ce qui a été lu dans l'inventaire : les cases sont vidées avant le paiement, remises s'il échoue. Les objets lus
      * sont des vues directes sur les cases : les réduire vide la case sans paquet par case (le client est mis à jour en une
      * fois à la fin du tick, comme quand le jeu consomme un objet). Tout se passe dans le même tick, sur le fil du joueur.
+     * La vente payée compte pour une dans %shshop_ventes%.
      */
     public Bilan vendreInventaire(Player p, EtatPrix etat, Panier panier, String canal) {
+        return vendreInventaire(p, etat, panier, canal, true);
+    }
+
+    /**
+     * Comme {@link #vendreInventaire(Player, EtatPrix, Panier, String)} ; {@code compter} faux : la vente ne compte pas dans
+     * %shshop_ventes%, l'appelant compte lui-même une seule vente pour toute son opération (/vendre pages).
+     */
+    public Bilan vendreInventaire(Player p, EtatPrix etat, Panier panier, String canal, boolean compter) {
         PlayerInventory inv = p.getInventory();
-        return vendre(p, etat, panier, canal, () -> {
+        return vendre(p, etat, panier, canal, compter, () -> {
             for (int k = 0; k < panier.nbCases; k++) {
                 int reste = panier.quantites[k] - panier.pris[k];
                 panier.originaux[k].setAmount(reste);
@@ -159,12 +168,13 @@ public final class Ventes {
      * l'appelant garde ses objets.
      */
     public Bilan vendreHorsInventaire(Player p, EtatPrix etat, Panier panier, String canal) {
-        return vendre(p, etat, panier, canal, () -> {
+        return vendre(p, etat, panier, canal, true, () -> {
         }, () -> {
         });
     }
 
-    private Bilan vendre(Player p, EtatPrix etat, Panier panier, String canal, Runnable retirer, Runnable remettre) {
+    private Bilan vendre(Player p, EtatPrix etat, Panier panier, String canal, boolean compter, Runnable retirer,
+                         Runnable remettre) {
         if (panier.vide()) {
             return Bilan.echec(Statut.RIEN);
         }
@@ -235,7 +245,7 @@ public final class Ventes {
         // touche, le reste lui est rendu
         double prime = bonus.apresBareme(uuid, primes, brut > 0 ? net / brut : 1);
         try {
-            noter(p, panier, canal);
+            noter(p, panier, canal, compter);
         } catch (RuntimeException e) {
             // payé et retiré : la vente est faite, seul son suivi a échoué
             plugin.getLogger().log(java.util.logging.Level.SEVERE, "Suivi de la vente de " + p.getName() + " en erreur", e);
@@ -260,8 +270,11 @@ public final class Ventes {
         }
     }
 
-    /** Compteur, classement, rachat, journal et évènements d'une vente payée. */
-    private void noter(Player p, Panier panier, String canal) {
+    /**
+     * Compteur, classement, rachat, journal et évènements d'une vente payée. Le compteur (%shshop_ventes%) prend une vente par
+     * opération payée, quel que soit le nombre d'objets différents vendus.
+     */
+    private void noter(Player p, Panier panier, String canal, boolean compter) {
         Reglages r = plugin.reglages();
         UUID uuid = p.getUniqueId();
         long maintenant = System.currentTimeMillis();
@@ -269,11 +282,11 @@ public final class Ventes {
         boolean classement = r.classementCanaux.contains(canal);
         boolean rachat = r.rachatCanaux.contains(canal);
         boolean evenement = SHShopVenteEvent.getHandlerList().getRegisteredListeners().length > 0;
-        int ventes = 0;
+        boolean payee = false;
         for (Panier.Groupe g : panier.groupes) {
             Article a = g.article;
             if (g.net > 0) {
-                ventes++;
+                payee = true;
             }
             if (classement) {
                 plugin.classement().ajouter(a.cle, a.materiau, g.quantite, g.net);
@@ -289,6 +302,8 @@ public final class Ventes {
             plugin.journal().noter(new Journal.Mouvement(maintenant, jour, uuid, p.getName(), Journal.Type.VENTE, canal, a.cle,
                     a.materiau.name(), (int) Math.min(Integer.MAX_VALUE, g.quantite), g.net, g.brut, true));
         }
-        plugin.compteur().ajouter(uuid, ventes);
+        if (compter && payee) {
+            plugin.compteur().ajouter(uuid, 1);
+        }
     }
 }
