@@ -89,7 +89,7 @@
 #   estUnBaton(objet) : l'objet est un bâton de vente (format actuel ou plus ancien).
 #   ConteneurVente : un plugin ajoute ses conteneurs aux bâtons de vente en enregistrant ce service (ServicesManager) ;
 #     la boutique lui demande les piles vendables et les retire sous son verrou.
-#   Évènements Bukkit SHShopVenteEvent et SHShopAchatEvent après chaque transaction de la boutique.
+#   Évènements Bukkit SHShopVenteEvent et SHShopAchatEvent après chaque transaction (boutique et bâtons de vente).
 # ======================================================================== #
 
 # Base MariaDB : totaux par jour, par joueur et par article (barème, cours du marché, statistiques) et journal détaillé

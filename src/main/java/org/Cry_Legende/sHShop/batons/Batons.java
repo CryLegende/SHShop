@@ -33,6 +33,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
+import org.bukkit.Bukkit;
+import org.Cry_Legende.sHShop.api.SHShopVenteEvent;
 
 /**
  * Les bâtons de vente : un clic droit avec un bâton sur un conteneur vend tout ce qui s'y vend à la boutique, au prix du
@@ -296,6 +298,18 @@ public final class Batons implements Listener {
             plugin.getLogger().warning("Vente au bâton de " + p.getName() + " non payée (" + Montants.nombre(aVerser) + ") : objets remis");
             t().envoyer(p, "batons.erreur");
             return;
+        }
+        // une ligne par article, comme une vente du /shop : l'historique de l'argent sait ce qui a été vendu
+        if (SHShopVenteEvent.getHandlerList().getRegisteredListeners().length > 0) {
+            for (int i = 0; i < lots.size(); i++) {
+                Tarif.Lot l = lots.get(i);
+                try {
+                    Bukkit.getPluginManager().callEvent(new SHShopVenteEvent(p, l.article.cle, l.modele.asOne(),
+                            (int) Math.min(l.quantite, Integer.MAX_VALUE), verses[i], CANAL));
+                } catch (RuntimeException ex) {
+                    plugin.getLogger().log(Level.WARNING, "Détail d'une vente au bâton en erreur", ex);
+                }
+            }
         }
         int restantes = user(p, main, b, o);
         double prime = Math.max(0, plugin.bonus().toucheTotal(p.getUniqueId(), plugin.prix().etat()) - primeAvant);
