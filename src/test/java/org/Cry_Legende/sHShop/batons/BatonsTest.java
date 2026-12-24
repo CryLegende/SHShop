@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -22,19 +23,37 @@ class BatonsTest {
     private static ConfigBatons lire(String yaml, List<String> avert) throws Exception {
         YamlConfiguration c = new YamlConfiguration();
         c.loadFromString(yaml);
-        return ConfigBatons.lire(c, LOG, avert::add, m -> m != Material.AIR, m -> true);
+        return ConfigBatons.lire(c, LOG, avert::add, m -> m != Material.AIR, m -> true, BatonsTest::famille);
+    }
+
+    private static Set<Material> famille(String nom) {
+        return switch (nom) {
+            case "#minecraft:copper_chests" -> Set.of(Material.COPPER_CHEST, Material.WAXED_COPPER_CHEST);
+            case "#minecraft:shulker_boxes" -> Set.of(Material.SHULKER_BOX, Material.RED_SHULKER_BOX);
+            default -> Set.of();
+        };
+    }
+
+    @Test
+    void uneFamilleDeBlocsVautTousSesBlocs() throws Exception {
+        List<String> avert = new ArrayList<>();
+        ConfigBatons c = lire("conteneurs:\n  - BARREL\n  - '#minecraft:copper_chests'\n  - '#minecraft:rien'\n", avert);
+        assertEquals(Set.of(Material.BARREL, Material.COPPER_CHEST, Material.WAXED_COPPER_CHEST), c.conteneurs);
+        assertEquals(1, avert.size(), avert.toString());
+        assertTrue(avert.getFirst().contains("#minecraft:rien"), avert.getFirst());
     }
 
     @Test
     void fichierDuJar() {
         List<String> avert = new ArrayList<>();
         ConfigBatons c = ConfigBatons.lire(YamlConfiguration.loadConfiguration(new File("src/main/resources/batons.yml")), LOG, avert::add,
-                m -> m != Material.AIR, m -> true);
+                m -> m != Material.AIR, m -> true, BatonsTest::famille);
         assertTrue(avert.isEmpty(), avert.toString());
         assertEquals(2, c.tous().size());
         assertTrue(c.confirmation);
         assertEquals(10_000, c.confirmationMs);
-        assertTrue(c.conteneurs.contains(Material.CHEST) && c.conteneurs.contains(Material.SHULKER_BOX));
+        assertTrue(c.conteneurs.contains(Material.CHEST) && c.conteneurs.contains(Material.RED_SHULKER_BOX)
+                && c.conteneurs.contains(Material.COPPER_CHEST));
         assertTrue(c.materiaux.contains(Material.GOLDEN_HOE));
         assertEquals(1.3, c.baton("baton_or").multiplicateur());
     }

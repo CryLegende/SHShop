@@ -39,12 +39,14 @@ confirmation:
 # Délai minimal entre deux clics d'un même joueur avec un bâton, en millisecondes (double clic)
 intervalle-ms: 150
 
-# Blocs du jeu vendus par un bâton (en plus des conteneurs des autres plugins)
+# Blocs du jeu vendus par un bâton (en plus des conteneurs des autres plugins). « # » : une famille de blocs du jeu, les
+# blocs qui s'y ajoutent avec une nouvelle version suivent tout seuls.
 conteneurs:
   - CHEST
   - TRAPPED_CHEST
   - BARREL
-  - SHULKER_BOX
+  - "#minecraft:copper_chests"
+  - "#minecraft:shulker_boxes"
 
 # Plugins de protection consultés avant une vente : le clic est rejoué à leurs seuls écouteurs (jusqu'à la priorité
 # NORMAL) ; s'ils refusent le bloc à ce joueur, il ne vend pas (et c'est eux qui le préviennent).

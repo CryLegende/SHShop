@@ -2,8 +2,10 @@ package org.Cry_Legende.sHShop.batons;
 
 import org.Cry_Legende.sHShop.Cles;
 import org.Cry_Legende.socle.NomsJeu;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Tag;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.ArrayList;
@@ -15,6 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.logging.Logger;
 
@@ -39,12 +42,28 @@ public final class ConfigBatons {
     public final Set<Material> materiaux;
     private final Map<String, Baton> batons;
 
-    private ConfigBatons(ConfigurationSection c, Logger log, Consumer<String> avert, Predicate<Material> objet, Predicate<Material> bloc) {
+    /** Les blocs d'une famille du jeu (« #minecraft:copper_chests »), vide si elle n'existe pas. */
+    public static Set<Material> famille(String nom) {
+        NamespacedKey cle = NamespacedKey.fromString(nom.strip().substring(1).toLowerCase(Locale.ROOT));
+        Tag<Material> tag = cle == null ? null : Bukkit.getTag(Tag.REGISTRY_BLOCKS, cle, Material.class);
+        return tag == null ? Set.of() : tag.getValues();
+    }
+
+    private ConfigBatons(ConfigurationSection c, Logger log, Consumer<String> avert, Predicate<Material> objet, Predicate<Material> bloc,
+                         Function<String, Set<Material>> familles) {
         this.confirmation = c.getBoolean("confirmation.actif", true);
         this.confirmationMs = Math.max(1, c.getLong("confirmation.delai-secondes", 10)) * 1000L;
         this.intervalleMs = Math.max(0, c.getLong("intervalle-ms", 150));
         Set<Material> cont = EnumSet.noneOf(Material.class);
         for (String nom : c.getStringList("conteneurs")) {
+            if (nom.strip().startsWith("#")) {
+                Set<Material> blocs = familles.apply(nom);
+                if (blocs.isEmpty()) {
+                    avert.accept("batons.yml, conteneurs : la famille de blocs « " + nom + " » n'existe pas dans le jeu.");
+                }
+                blocs.stream().filter(bloc).forEach(cont::add);
+                continue;
+            }
             Material m = NomsJeu.materiau(nom, log, "batons.yml (conteneurs)");
             if (m != null && bloc.test(m)) {
                 cont.add(m);
@@ -106,8 +125,8 @@ public final class ConfigBatons {
 
     /** {@code objet} : matériau qui peut être un objet tenu ; {@code bloc} : matériau qui peut être un bloc posé. */
     public static ConfigBatons lire(ConfigurationSection c, Logger log, Consumer<String> avert, Predicate<Material> objet,
-                                    Predicate<Material> bloc) {
-        return new ConfigBatons(c, log, avert, objet, bloc);
+                                    Predicate<Material> bloc, Function<String, Set<Material>> familles) {
+        return new ConfigBatons(c, log, avert, objet, bloc, familles);
     }
 
     /** Le bâton de cet id (sans tenir compte des majuscules), ou null. */
