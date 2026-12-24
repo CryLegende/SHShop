@@ -5,7 +5,7 @@
 prefixe: "&7&l« &e&lSH &8&l» &7"
 
 commun:
-  inconnue: "&8&l« &f&lSH &8&l» &fCommande inconnue, essayer autre chose."
+  inconnue: "&7&l« &f&lSH &8&l» &fCommande inconnue, essayez autre chose."
   joueur-seulement: "&7&l« &c&lSH &8&l» &7Cette commande est réservée aux &cjoueurs&7."
   # {joueur}
   joueur-inconnu: "&7&l« &c&lSH &8&l» &7Le joueur &c{joueur} &7n'est jamais venu sur ce serveur."
