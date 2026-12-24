@@ -33,6 +33,17 @@ public record Son(String cle, float volume, float hauteur) {
                 return AUCUN;
             }
             cle = k.asString();
+        } else {
+            NamespacedKey k = NamespacedKey.fromString(cle);
+            if (k == null) {
+                log.warning("config.yml (" + chemin + ".son) : « " + nom + " » n'est pas une clé de son, aucun son joué");
+                return AUCUN;
+            }
+            // un son d'un pack de ressources n'est pas au registre du jeu : joué tel quel
+            if (k.getNamespace().equals(NamespacedKey.MINECRAFT)
+                    && RegistryAccess.registryAccess().getRegistry(RegistryKey.SOUND_EVENT).get(k) == null) {
+                log.warning("config.yml (" + chemin + ".son) : le jeu n'a pas de son « " + nom + " »");
+            }
         }
         return new Son(cle, (float) c.getDouble(chemin + ".volume", 1.0), (float) c.getDouble(chemin + ".hauteur", 1.0));
     }

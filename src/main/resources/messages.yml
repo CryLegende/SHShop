@@ -69,8 +69,8 @@ vente:
   usage: "{prefixe}Utilisation : &e/vendre [{sous-commandes}]&7."
 
 depot:
-  # {quantite} {montant}
-  vendu: "&7&l« &a&lSH &8&l» &7Vous vendez &a{quantite} &7objet(s) pour &a{montant} SHCoins&7."
+  # {quantite} {montant} {prime}
+  vendu: "&7&l« &a&lSH &8&l» &7Vous vendez &a{quantite} &7objet(s) pour &a{montant} SHCoins{prime}&7."
   # {quantite}
   rendu: "&7&l« &e&lSH &8&l» &e{quantite} &7objet(s) ne se vendent pas et vous sont rendus."
   erreur: "&7&l« &c&lSH &8&l» &7La vente a été &cinterrompue &7par une erreur, prévenez le staff."

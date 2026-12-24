@@ -52,6 +52,9 @@ class QuantiteTest {
         assertEquals(86_400_000L, Commandes.duree("1j"));
         assertEquals(86_400_000L, Commandes.duree("1d"));
         assertEquals(45_000L, Commandes.duree("45s"));
+        assertEquals(36_500 * 86_400_000L, Commandes.duree("36500j"));
+        assertEquals(0, Commandes.duree("36501j"), "démesurée");
+        assertEquals(0, Commandes.duree("99999999999999999j"), "ne déborde pas");
         assertEquals(90 * 60_000L, Commandes.duree("90"));
         assertEquals(0, Commandes.duree("bientôt"));
         assertEquals(0, Commandes.duree("-3h"));

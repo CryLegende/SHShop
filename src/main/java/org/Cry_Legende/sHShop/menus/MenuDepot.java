@@ -478,10 +478,12 @@ final class MenuDepot extends MenuShop {
             return;
         }
         rendre(invendus);
-        plugin.textes().envoyer(joueur, "depot.vendu", "quantite", Montants.nombre(b.quantite()), "montant", Montants.nombre(b.net()));
+        plugin.textes().envoyer(joueur, "depot.vendu", "quantite", Montants.nombre(b.quantite()), "montant", Montants.nombre(b.net()),
+                "prime", plugin.textePrime(b.prime()));
         if (b.bareme() != null) {
             plugin.annoncerBareme(joueur, plugin.reglages().bareme.tranche(b.bareme().avant() + b.brut()));
         }
+        plugin.annoncerPlafond(joueur, b.plafondAtteint());
         if (!invendus.isEmpty()) {
             plugin.textes().envoyer(joueur, "depot.rendu", "quantite", Montants.nombre(quantite(invendus)));
         }

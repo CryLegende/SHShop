@@ -38,6 +38,8 @@ final class Commandes implements TabExecutor {
     private static final List<String> ADMIN = List.of("reload", "journal", "stats", "marche", "prix", "evenement", "top", "baton");
     private static final List<String> VENDRE = List.of("tout", "pages", "main", "maintout");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM HH:mm");
+    /** Cent ans : au-delà, une faute de frappe (sans durée, un évènement reste lancé jusqu'à stop). */
+    private static final long DUREE_MAX = 36_500 * 86_400_000L;
 
     private final SHShop plugin;
     private final Menus menus;
@@ -533,7 +535,7 @@ final class Commandes implements TabExecutor {
         }
     }
 
-    /** « 30m », « 2h », « 1j » (ou « 1d »), « 45s » ; un nombre seul compte en minutes. 0 si illisible. */
+    /** « 30m », « 2h », « 1j » (ou « 1d »), « 45s » ; un nombre seul compte en minutes. 0 si illisible ou démesurée. */
     static long duree(String texte) {
         String t = texte.strip().toLowerCase(Locale.ROOT);
         if (t.isEmpty()) {
@@ -549,9 +551,9 @@ final class Commandes implements TabExecutor {
         };
         String nombre = facteur == 0 ? t : t.substring(0, t.length() - 1);
         try {
-            long n = Long.parseLong(nombre);
-            return n <= 0 ? 0 : n * (facteur == 0 ? 60_000L : facteur);
-        } catch (NumberFormatException e) {
+            long ms = Math.multiplyExact(Long.parseLong(nombre), facteur == 0 ? 60_000L : facteur);
+            return ms <= 0 || ms > DUREE_MAX ? 0 : ms;
+        } catch (NumberFormatException | ArithmeticException e) {
             return 0;
         }
     }
@@ -582,6 +584,11 @@ final class Commandes implements TabExecutor {
                     choix.add(cat.id);
                 }
             }
+        } else if (nom.equals("shop") && a.length == 2 && s.hasPermission("shshop.use")) {
+            Categorie cat = plugin.prix().etat().catalogue.categorie(a[0]);
+            for (int page = 1; cat != null && cat.pages > 1 && cat.autorise(s) && page <= cat.pages; page++) {
+                choix.add(String.valueOf(page));
+            }
         } else if ((nom.equals("vendre") || nom.equals("sell")) && a.length == 1) {
             for (String x : VENDRE) {
                 if (s.hasPermission("shshop.vendre." + x)) {
@@ -598,7 +605,15 @@ final class Commandes implements TabExecutor {
             } else if (a.length == 2 && a[0].equalsIgnoreCase("evenement") && s.hasPermission("shshop.admin.evenement")) {
                 choix.addAll(List.of("list", "start", "stop", "bilan"));
             } else if (a.length == 3 && a[0].equalsIgnoreCase("evenement") && s.hasPermission("shshop.admin.evenement")) {
-                plugin.fichiers().evenements().liste().forEach(e -> choix.add(e.id()));
+                if (List.of("start", "stop", "bilan").contains(a[1].toLowerCase(Locale.ROOT))) {
+                    plugin.fichiers().evenements().liste().forEach(e -> choix.add(e.id()));
+                }
+            } else if (a.length == 4 && a[0].equalsIgnoreCase("evenement") && a[1].equalsIgnoreCase("start")
+                    && s.hasPermission("shshop.admin.evenement")) {
+                choix.addAll(List.of("30m", "2h", "1j"));
+            } else if ((a.length == 3 && a[0].equalsIgnoreCase("journal") && s.hasPermission("shshop.admin.journal"))
+                    || (a.length == 2 && a[0].equalsIgnoreCase("stats") && s.hasPermission("shshop.admin.stats"))) {
+                choix.addAll(List.of("1", "7", "30"));
             } else if (a.length == 2 && a[0].equalsIgnoreCase("marche") && s.hasPermission("shshop.admin.marche")) {
                 plugin.prix().etat().catalogue.articles().forEach(x -> choix.add(x.cle));
             } else if (a.length == 2 && a[0].equalsIgnoreCase("baton") && s.hasPermission("shshop.admin.baton")) {

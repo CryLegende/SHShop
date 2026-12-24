@@ -129,12 +129,13 @@ public final class SHShop extends JavaPlugin implements Listener {
         journal.demarrer(r.ecritureSecondes, base -> {
             LocalDate aujourdhui = LocalDate.now(totaux.fuseau());
             totaux.reprendre(base.totauxDuJour(aujourdhui), aujourdhui.toEpochDay());
+        });
+        // chaque minute, le cours est refait s'il est assez vieux : recalcul-minutes et marche.actif suivent /shshop reload
+        journal.planifierAvecBase("Cours du marché", base -> {
             if (System.currentTimeMillis() - cours.maj() >= fichiers.reglages().marcheRecalculMinutes * 60_000L) {
                 calcul.recalculer(base);
             }
-        });
-        int minutes = r.marcheRecalculMinutes;
-        journal.planifierAvecBase("Cours du marché", calcul::recalculer, minutes, minutes, TimeUnit.MINUTES);
+        }, 0, 1, TimeUnit.MINUTES);
         journal.planifierAvecBase("Purge de la base", base -> {
             Reglages rg = fichiers.reglages();
             int n = base.purger(LocalDate.now(rg.fuseau).minusDays(rg.retentionJours),

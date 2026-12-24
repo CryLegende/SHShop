@@ -250,7 +250,13 @@ public final class Journal {
     /** Arrêt : dernière écriture (10 s au plus), puis fermeture. */
     public void arreter() {
         try {
-            fil.submit(() -> garder(this::ecrire)).get(10, TimeUnit.SECONDS);
+            fil.submit(() -> garder(() -> {
+                ecrire();
+                if (!attente.isEmpty()) {
+                    log.severe("Base injoignable à l'arrêt : " + attente.size() + " total(aux) du jour et " + lignes.size()
+                            + " ligne(s) du journal n'ont pas pu être écrits (statistiques et barème de la journée incomplets).");
+                }
+            })).get(10, TimeUnit.SECONDS);
         } catch (Exception e) {
             log.warning("Dernière écriture en base non terminée : " + e);
         }
