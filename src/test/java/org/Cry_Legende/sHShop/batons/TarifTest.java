@@ -10,8 +10,12 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.lang.reflect.Proxy;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -65,10 +69,14 @@ class TarifTest {
         }
     }
 
-    private static Tarif tarif() {
-        EtatPrix etat = EtatPrix.construire(ChargeurCatalogue.depuisTextes(Map.of("blocs.yml",
-                        "articles:\n  dirt:\n    objet: DIRT\n    case: 0\n    vente: 2\n  sand:\n    objet: SAND\n    case: 1\n    vente: 0.5\n"),
-                Article.Comparaison.COMPLET, m -> true).catalogue(), List.of(), Map.of(), false, false, false, Set.of(), Set.of());
+    @TempDir
+    Path dossier;
+
+    private Tarif tarif() throws IOException {
+        Files.writeString(dossier.resolve("blocs.yml"),
+                "articles:\n  dirt:\n    objet: DIRT\n    case: 0\n    vente: 2\n  sand:\n    objet: SAND\n    case: 1\n    vente: 0.5\n");
+        EtatPrix etat = EtatPrix.construire(ChargeurCatalogue.charger(dossier.toFile(), Article.Comparaison.COMPLET, m -> true).catalogue(),
+                List.of(), Map.of(), false, false, false, Set.of(), Set.of());
         UUID id = UUID.randomUUID();
         Player joueur = (Player) Proxy.newProxyInstance(TarifTest.class.getClassLoader(), new Class<?>[]{Player.class},
                 (moi, m, a) -> m.getName().equals("getUniqueId") ? id : false);
@@ -81,7 +89,7 @@ class TarifTest {
 
     /** Une réserve de shop essaie un seul exemplaire, puis rend toutes ses piles. */
     @Test
-    void unConteneurQuiEssaieUnExemplaireEstCompteEnEntier() {
+    void unConteneurQuiEssaieUnExemplaireEstCompteEnEntier() throws IOException {
         Tarif t = tarif();
         assertTrue(t.vendable(new Pile(Material.DIRT, 1)));
         t.estimer(List.of(new Pile(Material.DIRT, 64), new Pile(Material.DIRT, 64), new Pile(Material.DIRT, 10)));
@@ -90,7 +98,7 @@ class TarifTest {
     }
 
     @Test
-    void leMontantAnnonceEstCeluiDeLaVente() {
+    void leMontantAnnonceEstCeluiDeLaVente() throws IOException {
         Pile terre = new Pile(Material.DIRT, 64);
         Pile sable = new Pile(Material.SAND, 7);
         Tarif avant = tarif();

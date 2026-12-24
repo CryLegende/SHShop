@@ -13,12 +13,14 @@ import org.Cry_Legende.socle.FusionYaml;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -33,16 +35,19 @@ class FormatsTest {
 
     private static final File RESSOURCES = new File("src/main/resources");
 
-    private static ChargeurCatalogue.Resultat lire(String... nomEtTexte) {
-        Map<String, String> f = new LinkedHashMap<>();
+    @TempDir
+    Path dossier;
+
+    /** Un dossier categories/ avec ces fichiers (nom, contenu, nom, contenu…). */
+    private ChargeurCatalogue.Resultat lire(String... nomEtTexte) throws IOException {
         for (int i = 0; i + 1 < nomEtTexte.length; i += 2) {
-            f.put(nomEtTexte[i], nomEtTexte[i + 1]);
+            Files.writeString(dossier.resolve(nomEtTexte[i]), nomEtTexte[i + 1]);
         }
-        return ChargeurCatalogue.depuisTextes(f, Article.Comparaison.COMPLET, m -> true);
+        return ChargeurCatalogue.charger(dossier.toFile(), Article.Comparaison.COMPLET, m -> true);
     }
 
     @Test
-    void categorieAuFormatDeLaSpecification() {
+    void categorieAuFormatDeLaSpecification() throws IOException {
         String yml = """
                 titre: '&8&lShop &8| Blocs (page {page})'
                 lignes: 6
@@ -114,7 +119,7 @@ class FormatsTest {
     }
 
     @Test
-    void articlesMalEcritsSontIgnoresAvecUnAvertissement() {
+    void articlesMalEcritsSontIgnoresAvecUnAvertissement() throws IOException {
         String yml = """
                 lignes: 3
                 articles:
@@ -155,7 +160,7 @@ class FormatsTest {
     }
 
     @Test
-    void erreursSilencieusesSignalees() {
+    void erreursSilencieusesSignalees() throws IOException {
         String a = """
                 decors:
                   solde:
@@ -193,7 +198,7 @@ class FormatsTest {
     }
 
     @Test
-    void fautesDeFrappeDites() {
+    void fautesDeFrappeDites() throws IOException {
         ChargeurCatalogue.Resultat r = lire("a.yml", """
                 titres: '&8Blocs'
                 articles:
@@ -288,15 +293,15 @@ class FormatsTest {
     }
 
     @Test
-    void erreurDeYamlNommeLeFichier() {
+    void erreurDeYamlNommeLeFichier() throws IOException {
         ChargeurCatalogue.Resultat r = lire("bon.yml", "articles: {}", "casse.yml", "articles:\n  a: [\n");
         assertEquals(1, r.erreurs().size());
-        assertTrue(r.erreurs().getFirst().startsWith("categories/casse.yml"));
+        assertTrue(r.erreurs().getFirst().startsWith("categories/casse.yml, ligne 3 : "), r.erreurs().getFirst());
         assertNotNull(r.catalogue().categorie("bon"));
     }
 
     @Test
-    void indexContinuEntreCategories() {
+    void indexContinuEntreCategories() throws IOException {
         ChargeurCatalogue.Resultat r = lire("a.yml", "articles:\n  x:\n    objet: STONE\n    case: 0\n    vente: 1\n",
                 "b.yml", "articles:\n  y:\n    objet: DIRT\n    case: 0\n    vente: 1\n  z:\n    objet: SAND\n    case: 1\n    vente: 1\n");
         List<Article> l = r.catalogue().articles();

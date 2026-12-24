@@ -1,7 +1,7 @@
 package org.Cry_Legende.sHShop.catalogue;
 
 import org.Cry_Legende.sHShop.Cles;
-import org.Cry_Legende.sHShop.ErreurYaml;
+import org.Cry_Legende.socle.FichierConfig;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -9,14 +9,11 @@ import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -39,45 +36,30 @@ public final class ChargeurCatalogue {
     private ChargeurCatalogue() {
     }
 
-    /** Toutes les catégories du dossier, par nom de fichier. */
+    /** Toutes les catégories du dossier, par nom de fichier (« blocs.yml » : catégorie blocs). */
     public static Resultat charger(File dossier, Article.Comparaison defaut, Predicate<Material> valide) {
-        Map<String, String> textes = new LinkedHashMap<>();
-        List<String> erreurs = new ArrayList<>();
-        File[] fichiers = dossier.listFiles((d, n) -> n.toLowerCase(Locale.ROOT).endsWith(".yml"));
-        if (fichiers != null) {
-            Arrays.sort(fichiers, Comparator.comparing(f -> f.getName().toLowerCase(Locale.ROOT)));
-            for (File f : fichiers) {
-                try {
-                    textes.put(f.getName(), Files.readString(f.toPath(), StandardCharsets.UTF_8));
-                } catch (IOException e) {
-                    erreurs.add(ErreurYaml.dire("categories/" + f.getName(), null, e));
-                }
-            }
-        }
-        Resultat r = depuisTextes(textes, defaut, valide);
-        erreurs.addAll(r.erreurs());
-        return new Resultat(r.catalogue(), erreurs, r.avertissements());
-    }
-
-    /** Catégories écrites en YAML, par nom de fichier (« blocs.yml »). */
-    public static Resultat depuisTextes(Map<String, String> fichiers, Article.Comparaison defaut, Predicate<Material> valide) {
         List<String> erreurs = new ArrayList<>();
         List<String> avertissements = new ArrayList<>();
         List<Categorie> categories = new ArrayList<>();
         int[] index = {0};
-        for (Map.Entry<String, String> f : fichiers.entrySet()) {
-            String nomFichier = f.getKey();
-            String id = nomFichier.toLowerCase(Locale.ROOT).replaceFirst("\\.yml$", "");
-            YamlConfiguration y = new YamlConfiguration();
-            String t = f.getValue();
-            t = !t.isEmpty() && t.charAt(0) == '﻿' ? t.substring(1) : t;
-            try {
-                y.loadFromString(t);
-            } catch (InvalidConfigurationException e) {
-                erreurs.add(ErreurYaml.dire("categories/" + nomFichier, t, e));
-                continue;
+        File[] fichiers = dossier.listFiles((d, n) -> n.toLowerCase(Locale.ROOT).endsWith(".yml"));
+        if (fichiers != null) {
+            Arrays.sort(fichiers, Comparator.comparing(f -> f.getName().toLowerCase(Locale.ROOT)));
+            for (File f : fichiers) {
+                YamlConfiguration y;
+                try {
+                    y = FichierConfig.lire(f.toPath());
+                } catch (InvalidConfigurationException e) {
+                    // le message nomme déjà le fichier et la ligne
+                    erreurs.add("categories/" + e.getMessage());
+                    continue;
+                } catch (IOException e) {
+                    erreurs.add("categories/" + f.getName() + " : " + e.getMessage());
+                    continue;
+                }
+                String id = f.getName().toLowerCase(Locale.ROOT).replaceFirst("\\.yml$", "");
+                categories.add(categorie(id, y, defaut, valide, index, avertissements));
             }
-            categories.add(categorie(id, y, defaut, valide, index, avertissements));
         }
         Catalogue c = new Catalogue(categories);
         masques(c, avertissements);
