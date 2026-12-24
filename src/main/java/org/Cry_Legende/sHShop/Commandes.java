@@ -132,7 +132,10 @@ final class Commandes implements TabExecutor {
         };
         if (sous == null) {
             List<String> permis = VENDRE.stream().filter(x -> p.hasPermission("shshop.vendre." + x)).toList();
-            t().envoyer(p, permis.isEmpty() ? "commun.inconnue" : "vente.usage", "sous-commandes", String.join("|", permis));
+            // « /sell pierre » d'un débutant : sans /vendre main, un seul objet se vend par le menu de dépôt
+            boolean parLeMenu = p.hasPermission("shshop.vendre") && !permis.contains("main") && !permis.contains("maintout");
+            t().envoyer(p, parLeMenu ? "vente.usage-objet" : permis.isEmpty() ? "commun.inconnue" : "vente.usage",
+                    "sous-commandes", String.join("|", permis));
             return;
         }
         if (!p.hasPermission("shshop.vendre." + sous)) {
