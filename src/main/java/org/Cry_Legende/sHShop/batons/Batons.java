@@ -216,7 +216,7 @@ public final class Batons implements Listener {
 
     /** Premier clic : le prix, sans rien retirer. Le clic continue (le conteneur s'ouvre) ; rien à vendre : il s'arrête. */
     private void demander(PlayerInteractEvent e, Player p, Baton b, Conteneurs.Trouve trouve, Block bloc, Tarif tarif, long jusqua) {
-        trouve.conteneur().piles(bloc, p, tarif::estimer, false);
+        tarif.estimer(trouve.conteneur().piles(bloc, p, tarif::vendable, false));
         double total = tarif.estimationAjustee(plugin.bonus(), CANAL, b.multiplicateur());
         if (!(total > 0)) {
             t().envoyer(p, "batons.rien");

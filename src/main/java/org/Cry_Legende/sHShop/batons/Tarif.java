@@ -81,17 +81,20 @@ final class Tarif {
         return true;
     }
 
-    /** Valeur d'un contenu sans rien retirer (prix montré avant la vente) : ajoute la pile si elle se vend. */
-    boolean estimer(ItemStack objet) {
-        if (objet == null || objet.isEmpty()) {
-            return false;
+    /**
+     * Compte un contenu sans rien retirer (prix montré avant la vente) : les piles que le conteneur rend, pas celles qu'il
+     * fait essayer (une réserve de shop essaie un seul exemplaire de chaque objet).
+     */
+    void estimer(List<ItemStack> piles) {
+        for (ItemStack pile : piles) {
+            if (pile == null || pile.isEmpty()) {
+                continue;
+            }
+            Lot l = lotDe(pile);
+            if (l.unite > 0) {
+                l.estime += l.unite * pile.getAmount();
+            }
         }
-        Lot l = lot(objet);
-        if (l.unite <= 0) {
-            return false;
-        }
-        l.estime += l.unite * objet.getAmount();
-        return true;
     }
 
     /**
@@ -116,8 +119,7 @@ final class Tarif {
 
     /** Une pile retirée par la vente : comptée dans son lot. Rend sa valeur (prix d'un exemplaire fois la quantité). */
     double compter(ItemStack pile) {
-        Lot connu = acceptees.get(pile);
-        Lot l = connu != null ? connu : lot(pile);
+        Lot l = lotDe(pile);
         if (l.unite <= 0) {
             return 0;
         }
@@ -136,6 +138,12 @@ final class Tarif {
             }
         }
         return out;
+    }
+
+    /** Le lot d'une pile rendue par le conteneur : celui trouvé quand elle a été essayée, sinon cherché. */
+    private Lot lotDe(ItemStack pile) {
+        Lot connu = acceptees.get(pile);
+        return connu != null ? connu : lot(pile);
     }
 
     private Lot lot(ItemStack objet) {
