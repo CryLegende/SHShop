@@ -20,8 +20,6 @@ import java.util.function.Predicate;
  */
 public final class Catalogue {
 
-    public static final Catalogue VIDE = new Catalogue(List.of());
-
     private final Map<String, Categorie> categories;
     private final Map<String, Article> parCle;
     private final List<Article> articles;

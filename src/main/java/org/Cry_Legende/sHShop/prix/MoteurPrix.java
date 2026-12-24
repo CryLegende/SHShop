@@ -38,10 +38,6 @@ public final class MoteurPrix {
         this.achatGratuit = achatGratuit;
     }
 
-    public Modificateurs modificateurs() {
-        return modificateurs;
-    }
-
     /** {achat, vente} du joueur (null : sans modificateur). Une fois par opération, pas par objet. */
     public double[] modificateurs(Permissible joueur) {
         return modificateurs.pour(joueur);

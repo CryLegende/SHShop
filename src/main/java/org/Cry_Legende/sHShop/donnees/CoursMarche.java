@@ -40,10 +40,6 @@ public final class CoursMarche {
         return details.get(cle);
     }
 
-    public Map<String, Detail> details() {
-        return details;
-    }
-
     /** Instant du dernier recalcul (ms), 0 s'il n'y en a jamais eu. */
     public long maj() {
         return maj;

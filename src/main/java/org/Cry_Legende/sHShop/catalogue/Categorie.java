@@ -29,8 +29,6 @@ public final class Categorie {
     public final List<Decor> decors;
     public final List<Article> articles;
     public final int pages;
-    /** [page - 1][case] : l'article posé là, ou null. */
-    private final Article[][] grille;
 
     public Categorie(String id, String titre, int lignes, String permission, DescriptionObjet remplissage, int casePrecedent,
                      int caseRetour, int caseSuivant, List<Decor> decors, List<Article> articles) {
@@ -49,19 +47,6 @@ public final class Categorie {
             max = Math.max(max, a.page);
         }
         this.pages = max;
-        this.grille = new Article[max][lignes * 9];
-        for (Article a : articles) {
-            if (grille[a.page - 1][a.caseMenu] == null) {
-                grille[a.page - 1][a.caseMenu] = a;
-            }
-        }
-    }
-
-    public Article article(int page, int caseMenu) {
-        if (page < 1 || page > pages || caseMenu < 0 || caseMenu >= lignes * 9) {
-            return null;
-        }
-        return grille[page - 1][caseMenu];
     }
 
     public boolean autorise(Permissible p) {

@@ -77,25 +77,6 @@ public final class CompteurVentes {
         }
     }
 
-    /** Reprise unique : un fichier au même format, pris seulement si le compteur est vide ; renvoie le nombre de joueurs repris. */
-    public int reprendre(File reprise) {
-        if (!reprise.isFile()) {
-            return -1;
-        }
-        if (!ventes.isEmpty()) {
-            log.warning(reprise.getPath() + " ignoré : le compteur de ventes n'est pas vide");
-            return -1;
-        }
-        Map<UUID, Integer> lus = new HashMap<>();
-        lireDans(Stockage.lire(reprise, log), lus);
-        ventes.putAll(lus);
-        modifie.set(true);
-        if (sauvegarder()) {
-            Stockage.marquerImporte(reprise, log);
-        }
-        return lus.size();
-    }
-
     private static void lireDans(YamlConfiguration y, Map<UUID, Integer> dans) {
         ConfigurationSection s = y == null ? null : y.getConfigurationSection("joueurs");
         if (s == null) {

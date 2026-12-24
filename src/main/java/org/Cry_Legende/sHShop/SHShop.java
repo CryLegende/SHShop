@@ -9,7 +9,6 @@ import org.Cry_Legende.sHShop.boutique.Economie;
 import org.Cry_Legende.sHShop.boutique.LienPages;
 import org.Cry_Legende.sHShop.boutique.Pages;
 import org.Cry_Legende.sHShop.boutique.Ventes;
-import org.Cry_Legende.sHShop.catalogue.Article;
 import org.Cry_Legende.sHShop.donnees.CalculMarche;
 import org.Cry_Legende.sHShop.donnees.Classement;
 import org.Cry_Legende.sHShop.donnees.CompteurVentes;
@@ -22,13 +21,14 @@ import org.Cry_Legende.sHShop.donnees.Rachats;
 import org.Cry_Legende.sHShop.donnees.TotauxJour;
 import org.Cry_Legende.sHShop.menus.Menus;
 import org.Cry_Legende.sHShop.menus.Saisies;
-import org.Cry_Legende.sHShop.noms.FichiersDuJeu;
 import org.Cry_Legende.sHShop.noms.Noms;
 import org.Cry_Legende.sHShop.prix.Bareme;
 import org.Cry_Legende.sHShop.prix.EtatPrix;
 import org.Cry_Legende.sHShop.prix.Evenements;
 import org.Cry_Legende.sHShop.prix.MoteurPrix;
 import org.Cry_Legende.socle.DialogBlindness;
+import org.Cry_Legende.socle.Socle;
+import org.Cry_Legende.socle.noms.FichiersDuJeu;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.NamespacedKey;
@@ -41,17 +41,16 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.event.server.PluginEnableEvent;
-import org.bukkit.permissions.Permission;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
+import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
-import java.util.logging.Level;
 
 public final class SHShop extends JavaPlugin implements Listener {
 
@@ -88,7 +87,7 @@ public final class SHShop extends JavaPlugin implements Listener {
 
     @Override
     public void onEnable() {
-        declarerPermissions();
+        Socle.demarrer(this);
         exemples();
         try {
             fichiers = Fichiers.lire(this, true);
@@ -102,7 +101,6 @@ public final class SHShop extends JavaPlugin implements Listener {
         preparerNoms();
 
         File donnees = new File(getDataFolder(), "donnees");
-        File reprise = new File(getDataFolder(), "reprise");
         totaux = new TotauxJour(r.fuseau);
         compteur = new CompteurVentes(donnees, getLogger());
         classement = new Classement(donnees, getLogger());
@@ -119,7 +117,6 @@ public final class SHShop extends JavaPlugin implements Listener {
         cours.charger();
         forcages.charger();
         primes.charger();
-        reprises(reprise);
 
         prix = new MoteurPrix(construireEtat(fichiers, System.currentTimeMillis()));
         prix.regler(r.modificateurs, r.venteSousAchat, r.achatGratuit);
@@ -128,13 +125,11 @@ public final class SHShop extends JavaPlugin implements Listener {
         placeholders = new Placeholders(this);
 
         journal = new Journal(getLogger(), r.base, r.baseActive);
-        calcul = new CalculMarche(getLogger(), () -> fichiers.reglages(), () -> prix.etat(), cours, this::reconstruirePrix);
+        calcul = new CalculMarche(() -> fichiers.reglages(), () -> prix.etat(), cours, this::reconstruirePrix);
         journal.demarrer(r.ecritureSecondes, base -> {
             LocalDate aujourdhui = LocalDate.now(totaux.fuseau());
             totaux.reprendre(base.totauxDuJour(aujourdhui), aujourdhui.toEpochDay());
-            boolean repris = calcul.reprendre(base, new File(reprise, "marche.csv"));
-            long periode = fichiers.reglages().marcheRecalculMinutes * 60_000L;
-            if (repris || System.currentTimeMillis() - cours.maj() >= periode) {
+            if (System.currentTimeMillis() - cours.maj() >= fichiers.reglages().marcheRecalculMinutes * 60_000L) {
                 calcul.recalculer(base);
             }
         });
@@ -247,37 +242,15 @@ public final class SHShop extends JavaPlugin implements Listener {
     private void preparerNoms() {
         try {
             FichiersDuJeu.preparer(this);
-        } catch (Exception e) {
-            getLogger().log(Level.WARNING, "Noms des objets non préparés : " + e.getMessage());
+        } catch (IOException e) {
+            getLogger().warning("Noms des objets non préparés : " + e.getMessage());
         }
         noms.charger(this);
-        if (FichiersDuJeu.aRefaire(this)) {
-            String version = FichiersDuJeu.versionDuServeur();
-            getServer().getScheduler().runTaskAsynchronously(this, () -> {
-                try {
-                    FichiersDuJeu.refaire(this);
-                    noms.charger(this);
-                    getLogger().info("Noms des objets refaits pour " + version + ".");
-                } catch (Exception e) {
-                    getLogger().warning("Noms des objets non refaits pour " + version + " (" + e.getMessage() + "), nouvel essai au prochain démarrage.");
-                }
-            });
-        }
-    }
-
-    /** Reprises uniques de reprise/ (compteur de ventes, classement). */
-    private void reprises(File dossier) {
-        int v = compteur.reprendre(new File(dossier, "ventes.yml"));
-        if (v >= 0) {
-            getLogger().info("Compteur de ventes : " + v + " joueur(s) repris de reprise/ventes.yml.");
-        }
-        int t = classement.reprendre(new File(dossier, "top.yml"), m -> {
-            Article a = fichiers.catalogue().premierVendable(m);
-            return a == null ? null : a.cle;
+        getServer().getScheduler().runTaskAsynchronously(this, () -> {
+            if (FichiersDuJeu.mettreAJour(this)) {
+                noms.charger(this);
+            }
         });
-        if (t >= 0) {
-            getLogger().info("Classement : " + t + " objet(s) repris de reprise/top.yml.");
-        }
     }
 
     private EtatPrix construireEtat(Fichiers f, long maintenant) {
@@ -532,16 +505,6 @@ public final class SHShop extends JavaPlugin implements Listener {
     /** Texte du bonus d'une vente pour les messages ({prime}), vide sans bonus. */
     public String textePrime(double prime) {
         return prime > 0.004 ? textes().texte("vente.prime", "montant", Montants.nombre(prime)) : "";
-    }
-
-    /** Un premier chargement à chaud ne déclare pas les permissions de plugin.yml : elles le sont ici. */
-    private void declarerPermissions() {
-        PluginManager pm = getServer().getPluginManager();
-        for (Permission p : getPluginMeta().getPermissions()) {
-            if (pm.getPermission(p.getName()) == null) {
-                pm.addPermission(p);
-            }
-        }
     }
 
     // ------------------------------------------------------------------ accès

@@ -57,10 +57,6 @@ public final class Modificateurs {
         return noeuds.isEmpty();
     }
 
-    public List<Noeud> noeuds() {
-        return noeuds;
-    }
-
     /** {multiplicateur d'achat, multiplicateur de vente} pour ce joueur ; null ou aucun nœud : {1, 1}. */
     public double[] pour(Permissible p) {
         if (p == null || noeuds.isEmpty()) {

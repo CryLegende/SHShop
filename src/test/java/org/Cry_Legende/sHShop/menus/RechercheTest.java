@@ -1,13 +1,12 @@
 package org.Cry_Legende.sHShop.menus;
 
-import org.Cry_Legende.sHShop.noms.RechercheFloue;
+import org.Cry_Legende.socle.noms.RechercheFloue;
 import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.Yaml;
 
+import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -38,7 +37,7 @@ class RechercheTest {
     @Test
     void uneRechercheEnormeResteRapide() throws Exception {
         Map<String, Object> yaml;
-        try (Reader r = Files.newBufferedReader(Path.of("src/main/resources/assets/noms.yml"), StandardCharsets.UTF_8)) {
+        try (Reader r = new InputStreamReader(RechercheTest.class.getResourceAsStream("/assets/noms.yml"), StandardCharsets.UTF_8)) {
             yaml = new Yaml().load(r);
         }
         @SuppressWarnings("unchecked")

@@ -90,19 +90,6 @@ public final class Bareme {
         return trouvee;
     }
 
-    /** Le prochain seuil au-dessus de ce total, ou null. */
-    public Tranche suivante(double total) {
-        if (!actif) {
-            return null;
-        }
-        for (Tranche t : tranches) {
-            if (total < t.aPartirDe()) {
-                return t;
-            }
-        }
-        return null;
-    }
-
     private static double morceau(double debut, double fin, double bas, double haut) {
         return Math.max(0, Math.min(fin, haut) - Math.max(debut, bas));
     }

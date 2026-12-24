@@ -292,7 +292,6 @@ class PrixTest {
         assertNull(b.tranche(999));
         assertEquals(0.85, b.tranche(1000).taux(), EPS);
         assertEquals(0.70, b.tranche(9000).taux(), EPS);
-        assertEquals(5000, b.suivante(1200).aPartirDe(), EPS);
         Bareme coupe = new Bareme(false, List.of(new Bareme.Tranche(1000, 0.5)));
         assertEquals(6000, coupe.net(0, 6000), EPS);
         assertFalse(coupe.actif());

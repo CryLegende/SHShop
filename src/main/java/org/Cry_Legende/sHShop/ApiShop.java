@@ -7,7 +7,6 @@ import org.Cry_Legende.sHShop.donnees.Journal;
 import org.Cry_Legende.sHShop.donnees.TotauxJour;
 import org.Cry_Legende.sHShop.prix.Bareme;
 import org.Cry_Legende.sHShop.prix.EtatPrix;
-import org.Cry_Legende.sHShop.prix.Evenements;
 import org.Cry_Legende.sHShop.prix.MoteurPrix;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;

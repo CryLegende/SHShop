@@ -27,7 +27,8 @@ import java.util.regex.Pattern;
  *     <li>{@code jours} : par jour, joueur, article et canal, ce qui a été vendu (quantité, montant touché, montant brut)
  *     et acheté ;</li>
  *     <li>{@code transactions} : le détail de chaque transaction faite dans la boutique ;</li>
- *     <li>{@code amorce} : les vendeurs par jour et par matériau d'avant la boutique, repris une fois pour le marché.</li>
+ *     <li>{@code amorce} : les vendeurs par jour et par matériau d'avant la boutique, lus par le cours du marché tant
+ *     qu'ils ont moins de {@code marche.jours-reference} jours.</li>
  * </ul>
  * Toutes les tables ont la même collation, posée à la création (la base peut avoir une autre collation par défaut).
  */
@@ -46,10 +47,6 @@ public final class Base {
 
     /** Un article vendu sur la période. */
     public record TotalArticle(String article, long quantite, double montant) {
-    }
-
-    /** Une ligne de reprise du marché. */
-    public record Amorce(LocalDate jour, String materiau, int joueurs, long quantite, double montant) {
     }
 
     private final HikariDataSource source;
@@ -238,7 +235,7 @@ public final class Base {
         return out;
     }
 
-    /** Vendeurs repris (amorce) par matériau et par jour sur [depuis ; avant[ : matériau → (epochDay → vendeurs). */
+    /** Vendeurs d'avant la boutique (amorce) par matériau et par jour sur [depuis ; avant[ : matériau → (epochDay → vendeurs). */
     public Map<String, Map<Long, Integer>> amorce(LocalDate depuis, LocalDate avant) throws SQLException {
         Map<String, Map<Long, Integer>> out = new HashMap<>();
         try (Connection co = source.getConnection();
@@ -252,42 +249,6 @@ public final class Base {
             }
         }
         return out;
-    }
-
-    public boolean amorceVide() throws SQLException {
-        try (Connection co = source.getConnection(); Statement s = co.createStatement();
-             ResultSet rs = s.executeQuery("SELECT 1 FROM " + amorce + " LIMIT 1")) {
-            return !rs.next();
-        }
-    }
-
-    public void importerAmorce(List<Amorce> lignes) throws SQLException {
-        try (Connection co = source.getConnection()) {
-            co.setAutoCommit(false);
-            try (PreparedStatement ps = co.prepareStatement("INSERT INTO " + amorce + " (jour, materiau, joueurs, quantite, montant)"
-                    + " VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE joueurs = VALUES(joueurs), quantite = VALUES(quantite), montant = VALUES(montant)")) {
-                for (Amorce a : lignes) {
-                    ps.setDate(1, Date.valueOf(a.jour()));
-                    ps.setString(2, a.materiau());
-                    ps.setInt(3, a.joueurs());
-                    ps.setLong(4, a.quantite());
-                    ps.setBigDecimal(5, deci(a.montant()));
-                    ps.addBatch();
-                }
-                ps.executeBatch();
-                co.commit();
-            } catch (SQLException | RuntimeException e) {
-                // rien ne doit rester à moitié écrit : le finally remettrait l'auto-validation sur une transaction ouverte
-                try {
-                    co.rollback();
-                } catch (SQLException ignored) {
-                    // connexion perdue : la base a déjà tout annulé
-                }
-                throw e;
-            } finally {
-                co.setAutoCommit(true);
-            }
-        }
     }
 
     /** Les transactions d'un joueur depuis cet instant, plus récentes d'abord. */

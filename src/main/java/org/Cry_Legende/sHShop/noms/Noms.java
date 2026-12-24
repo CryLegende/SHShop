@@ -1,14 +1,11 @@
 package org.Cry_Legende.sHShop.noms;
 
+import org.Cry_Legende.socle.noms.FichiersDuJeu;
+import org.Cry_Legende.socle.noms.NomsObjets;
 import org.bukkit.Material;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Locale;
-import java.util.logging.Level;
 
 /** Noms français et anglais des objets (assets/noms.yml et assets/noms-anglais.yml), remplacés d'un bloc quand ils sont refaits. */
 public final class Noms {
@@ -18,21 +15,8 @@ public final class Noms {
 
     /** Lit les fichiers en place ; un fichier illisible laisse le nom tiré de l'identifiant. */
     public void charger(JavaPlugin plugin) {
-        Path dossier = FichiersDuJeu.dossier(plugin);
-        francais = lire(plugin, dossier.resolve("noms.yml"));
-        anglais = lire(plugin, dossier.resolve("noms-anglais.yml"));
-    }
-
-    private static NomsObjets lire(JavaPlugin plugin, Path fichier) {
-        if (!Files.isRegularFile(fichier)) {
-            return null;
-        }
-        try (Reader r = Files.newBufferedReader(fichier, StandardCharsets.UTF_8)) {
-            return NomsObjets.charger(r);
-        } catch (Exception e) {
-            plugin.getLogger().log(Level.WARNING, fichier.getFileName() + " illisible : " + e.getMessage());
-            return null;
-        }
+        francais = FichiersDuJeu.lire(plugin, FichiersDuJeu.FRANCAIS);
+        anglais = FichiersDuJeu.lire(plugin, FichiersDuJeu.ANGLAIS);
     }
 
     /** Nom français de l'objet (« Pierre »), ou son identifiant mis en forme s'il manque. */

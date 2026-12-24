@@ -63,14 +63,4 @@ public final class Stockage {
             return null;
         }
     }
-
-    /** Fichier de reprise traité : renommé en « .importe » pour ne pas être repris une seconde fois. */
-    public static void marquerImporte(File fichier, Logger log) {
-        File cible = new File(fichier.getParentFile(), fichier.getName() + ".importe");
-        try {
-            Files.move(fichier.toPath(), cible.toPath(), StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            log.warning(fichier.getName() + " repris mais non renommé (" + e.getMessage() + ") : le renommer à la main");
-        }
-    }
 }

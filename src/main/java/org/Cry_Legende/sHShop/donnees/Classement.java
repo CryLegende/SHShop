@@ -1,7 +1,6 @@
 package org.Cry_Legende.sHShop.donnees;
 
 import org.bukkit.Material;
-import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
@@ -9,11 +8,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.Function;
 import java.util.logging.Logger;
 
 /**
@@ -102,10 +99,6 @@ public final class Classement {
         return t.size() > taille ? t.subList(0, taille) : t;
     }
 
-    public boolean vide() {
-        return totaux.isEmpty();
-    }
-
     public void charger() {
         totaux.clear();
         YamlConfiguration y = Stockage.lire(fichier, log);
@@ -123,40 +116,6 @@ public final class Classement {
         }
         aTrier = true;
         trieA = 0;
-    }
-
-    /**
-     * Reprise unique d'un classement par matériau (« STONE: {quantite: n, montant: m} »), pris seulement si le classement
-     * est vide ; {@code article} donne la clé de l'article d'un matériau (null : la clé « reprise:<matériau> »).
-     */
-    public int reprendre(File reprise, Function<Material, String> article) {
-        if (!reprise.isFile()) {
-            return -1;
-        }
-        if (!totaux.isEmpty()) {
-            log.warning(reprise.getPath() + " ignoré : le classement n'est pas vide");
-            return -1;
-        }
-        YamlConfiguration y = Stockage.lire(reprise, log);
-        if (y == null) {
-            return -1;
-        }
-        int n = 0;
-        for (String nom : y.getKeys(false)) {
-            ConfigurationSection s = y.getConfigurationSection(nom);
-            Material m = Material.matchMaterial(nom);
-            if (s == null || m == null) {
-                log.warning(reprise.getName() + " : ligne ignorée « " + nom + " »");
-                continue;
-            }
-            String cle = article.apply(m);
-            ajouter(cle != null ? cle : "reprise:" + m.name().toLowerCase(Locale.ROOT), m, s.getLong("quantite"), s.getDouble("montant"));
-            n++;
-        }
-        if (sauvegarder()) {
-            Stockage.marquerImporte(reprise, log);
-        }
-        return n;
     }
 
     /** Écrit le fichier s'il a changé (hors du fil du serveur ou à l'arrêt). */

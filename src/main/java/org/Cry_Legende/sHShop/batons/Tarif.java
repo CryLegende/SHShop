@@ -55,7 +55,6 @@ final class Tarif {
     /** Piles acceptées par {@link #vendable}, avec leur lot. */
     private final Map<ItemStack, Lot> acceptees = new java.util.IdentityHashMap<>();
     private Lot dernier;
-    private double estimation;
 
     Tarif(Player joueur, MoteurPrix moteur, Ventes ventes, Predicate<ItemStack> estUnBaton) {
         this.joueur = joueur;
@@ -64,11 +63,6 @@ final class Tarif {
         this.mods = moteur.modificateurs(joueur);
         this.ventes = ventes;
         this.estUnBaton = estUnBaton;
-    }
-
-    /** Prix d'un exemplaire, ou 0 s'il ne se vend pas. */
-    double unite(ItemStack objet) {
-        return objet == null || objet.isEmpty() ? 0 : lot(objet).unite;
     }
 
     /**
@@ -96,13 +90,8 @@ final class Tarif {
         if (l.unite <= 0) {
             return false;
         }
-        estimation += l.unite * objet.getAmount();
         l.estime += l.unite * objet.getAmount();
         return true;
-    }
-
-    double estimation() {
-        return estimation;
     }
 
     /**

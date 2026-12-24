@@ -129,23 +129,6 @@ public final class Rachats {
         return out;
     }
 
-    /** Ce qu'ont rapporté les {@code n} plus anciens objets encore rachetables d'une entrée, ou -1 si elle n'existe plus. */
-    public double recuPour(UUID joueur, String id, long n) {
-        List<Entree> l = joueurs.get(joueur);
-        if (l == null) {
-            return -1;
-        }
-        long maintenant = System.currentTimeMillis();
-        synchronized (l) {
-            for (Entree e : l) {
-                if (e.id.equals(id)) {
-                    return e.lots.recuPour(n, maintenant);
-                }
-            }
-        }
-        return -1;
-    }
-
     /**
      * Retire {@code n} objets d'une entrée (moins s'il en reste moins), des plus anciens lots aux plus récents. Null si
      * l'entrée n'existe plus ou n'a plus rien de rachetable : un double clic ne rachète jamais deux fois le même lot.

@@ -5,7 +5,7 @@ import org.Cry_Legende.sHShop.Textes;
 import org.Cry_Legende.sHShop.catalogue.Article;
 import org.Cry_Legende.sHShop.catalogue.Catalogue;
 import org.Cry_Legende.sHShop.noms.Noms;
-import org.Cry_Legende.sHShop.noms.RechercheFloue;
+import org.Cry_Legende.socle.noms.RechercheFloue;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.ArrayList;

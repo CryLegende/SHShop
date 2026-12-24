@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.logging.Logger;
 
 /**
  * Les conteneurs qu'un bâton sait vendre : ceux que d'autres plugins enregistrent ({@link ConteneurVente}, par le
@@ -37,12 +38,14 @@ final class Conteneurs implements Listener {
     private record Enregistre(ConteneurVente conteneur, String plugin) {
     }
 
+    private final Logger log;
     private final Supplier<Set<Material>> ordinaires;
     private final Ordinaire ordinaire;
     private volatile List<Enregistre> enregistres;
 
     /** {@code ouvert} : prévient un joueur que le conteneur est ouvert par un autre (rien n'est vendu). */
-    Conteneurs(Supplier<Set<Material>> ordinaires, java.util.function.Consumer<Player> ouvert) {
+    Conteneurs(Supplier<Set<Material>> ordinaires, java.util.function.Consumer<Player> ouvert, Logger log) {
+        this.log = log;
         this.ordinaires = ordinaires;
         this.ordinaire = new Ordinaire(ouvert);
     }
@@ -55,7 +58,7 @@ final class Conteneurs implements Listener {
                     return new Trouve(e.conteneur, e.plugin);
                 }
             } catch (RuntimeException | LinkageError ex) {
-                Bukkit.getLogger().warning("[SHShop] Conteneur de " + e.plugin + " en erreur : " + ex);
+                log.warning("Conteneur de " + e.plugin + " en erreur : " + ex);
             }
         }
         return ordinaires.get().contains(bloc.getType()) ? new Trouve(ordinaire, "jeu") : null;

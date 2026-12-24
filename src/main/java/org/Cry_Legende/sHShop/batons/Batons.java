@@ -9,7 +9,6 @@ import org.Cry_Legende.sHShop.api.SHShopAPI;
 import org.Cry_Legende.sHShop.boutique.Economie;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -72,7 +71,8 @@ public final class Batons implements Listener {
     public Batons(SHShop plugin, ConfigBatons config) {
         this.plugin = plugin;
         this.objets = new ObjetsBatons(plugin, config);
-        this.conteneurs = new Conteneurs(() -> objets.config().conteneurs, p -> plugin.textes().envoyer(p, "batons.ouvert"));
+        this.conteneurs = new Conteneurs(() -> objets.config().conteneurs, p -> plugin.textes().envoyer(p, "batons.ouvert"),
+                plugin.getLogger());
         this.protections = new Protections(() -> objets.config().protections, plugin.getLogger());
         var pm = plugin.getServer().getPluginManager();
         pm.registerEvents(this, plugin);
@@ -467,10 +467,5 @@ public final class Batons implements Listener {
         long[] c = java.util.Arrays.copyOf(couts, n);
         java.util.Arrays.sort(c);
         return new long[]{c[n / 2], nombreCouts};
-    }
-
-    /** Matériaux de batons.yml (complétion des commandes). */
-    public List<Material> materiaux() {
-        return new ArrayList<>(objets.config().materiaux);
     }
 }

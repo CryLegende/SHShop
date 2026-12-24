@@ -57,12 +57,6 @@ public final class Evenements {
                     commandesFin, null, "", "", 0, Set.of());
         }
 
-        /** Le même évènement avec un plafond de bonus par joueur et des canaux sans bonus (tests, commandes). */
-        public EvenementPrix avecPlafond(double plafond, Set<String> sansBonus) {
-            return new EvenementPrix(id, nom, categories, articles, materiaux, achat, vente, debut, fin, date, repetition, fuseau,
-                    commandesDebut, commandesFin, icone, description, resume, plafond, Set.copyOf(sansBonus));
-        }
-
         /** Un plafond de bonus par joueur et par période (0 = sans plafond). */
         public boolean plafonne() {
             return plafond > 0;

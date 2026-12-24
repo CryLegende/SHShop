@@ -103,8 +103,8 @@ class FormatsTest {
         assertFalse(coeur.achetable());
         assertEquals(Article.Comparaison.MATERIAU, coeur.comparer);
         assertFalse(coeur.marche);
-        assertEquals(coeur, cat.article(2, 22));
-        assertNull(cat.article(1, 22));
+        assertEquals(2, coeur.page);
+        assertEquals(22, coeur.caseMenu);
         Article tete = c.article("blocs:tete");
         assertFalse(tete.prototypeNu());
         assertFalse(tete.vendable());

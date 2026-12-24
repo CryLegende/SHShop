@@ -68,7 +68,6 @@ public final class Journal {
     private long derniereAlerte;
     private boolean perteSignalee;
     private int echecs;
-    private volatile boolean disponible;
 
     public Journal(Logger log, ConfigurationSection reglage, boolean actif) {
         this.log = log;
@@ -92,7 +91,6 @@ public final class Journal {
             b = new Base(reglage);
             b.creerTables();
             base = b;
-            disponible = true;
             log.info("Base de données ouverte.");
         } catch (SQLException | RuntimeException e) {
             if (b != null) {
@@ -121,16 +119,6 @@ public final class Journal {
             return;
         }
         entrants.offer(m);
-    }
-
-    /** La base est ouverte. */
-    public boolean disponible() {
-        return disponible;
-    }
-
-    /** Transactions reçues pas encore triées (lecture rare : la file est parcourue). */
-    public int enAttente() {
-        return entrants.size();
     }
 
     private void trier() {
@@ -245,12 +233,7 @@ public final class Journal {
 
     /** Une tâche régulière avec la base (cours du marché, purge), sautée tant que la base n'est pas ouverte. */
     public void planifierAvecBase(String nom, TacheBase tache, long delai, long periode, TimeUnit unite) {
-        planifier(() -> lancer(nom, tache), delai, periode, unite);
-    }
-
-    /** Une tâche unique avec la base, sautée si elle n'est pas ouverte. */
-    public void executerAvecBase(String nom, TacheBase tache) {
-        executer(() -> lancer(nom, tache));
+        fil.scheduleWithFixedDelay(() -> garder(() -> lancer(nom, tache)), delai, periode, unite);
     }
 
     private void lancer(String nom, TacheBase tache) {
@@ -261,20 +244,6 @@ public final class Journal {
             tache.executer(base);
         } catch (SQLException e) {
             log.warning(nom + " : base injoignable (" + e.getMessage() + ")");
-        }
-    }
-
-    /** Une tâche régulière sur le fil de la base (cours du marché, purge). */
-    public void planifier(Runnable tache, long delai, long periode, TimeUnit unite) {
-        fil.scheduleWithFixedDelay(() -> garder(tache), delai, periode, unite);
-    }
-
-    /** Une tâche unique sur le fil de la base. */
-    public void executer(Runnable tache) {
-        try {
-            fil.execute(() -> garder(tache));
-        } catch (RuntimeException e) {
-            log.warning("Fil de la base arrêté : tâche ignorée");
         }
     }
 
@@ -294,6 +263,5 @@ public final class Journal {
         if (base != null) {
             base.fermer();
         }
-        disponible = false;
     }
 }

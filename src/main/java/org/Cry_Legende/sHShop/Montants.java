@@ -123,11 +123,6 @@ public final class Montants {
         }
     }
 
-    /** Montant pour une commande : chiffres et point décimal, sans séparateur (« 1500000.5 »). */
-    public static String brut(BigDecimal v) {
-        return v.stripTrailingZeros().toPlainString();
-    }
-
     /** Montant affiché : « 12 345 678 », « 30,4 », « -300 ». */
     public static String nombre(double valeur) {
         // « 1 500 » ou « 2 500,50 » (deux décimales dès qu'il y en a, comme EssentialsX)
