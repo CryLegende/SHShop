@@ -22,24 +22,23 @@ class ErreurYamlTest {
 
     @Test
     void laLigneFautiveEstDonnee() {
+        String texte = "articles:\n  stone:\n    objet: \"STONE\n";
         InvalidConfigurationException e = assertThrows(InvalidConfigurationException.class,
-                () -> new YamlConfiguration().loadFromString("vente:\n  fait: bon\n  rien: \"sans fin\n"));
-        // comme le socle la rend : l'erreur de lecture est la cause d'une erreur qui nomme le fichier
-        String resume = ErreurYaml.resume(new InvalidConfigurationException("messages.yml : " + e.getMessage(), e));
-        assertTrue(resume.matches("ligne [34] : .+"), resume);
-        assertEquals(-1, resume.indexOf('\n'));
+                () -> new YamlConfiguration().loadFromString(texte));
+        assertEquals("categories/blocs.yml, ligne 3 : un guillemet ouvert et jamais refermé",
+                ErreurYaml.dire("categories/blocs.yml", texte, e));
     }
 
     @Test
     void unFichierEnregistreEnAnsiEstExplique() throws IOException {
-        Path f = dossier.resolve("menu.yml");
+        Path f = dossier.resolve("blocs.yml");
         Files.write(f, "titre: Évènement".getBytes(StandardCharsets.ISO_8859_1));
         IOException e = assertThrows(IOException.class, () -> Files.readString(f, StandardCharsets.UTF_8));
-        assertTrue(ErreurYaml.resume(e).contains("UTF-8"));
+        assertTrue(ErreurYaml.dire("categories/blocs.yml", null, e).startsWith("categories/blocs.yml : pas enregistré en UTF-8"));
     }
 
     @Test
-    void uneAutreErreurGardeSaPremiereLigne() {
-        assertEquals("disque plein", ErreurYaml.resume(new IOException("disque plein\ndétail")));
+    void uneAutreErreurGardeSonMessage() {
+        assertEquals("ventes.yml : disque plein", ErreurYaml.dire("ventes.yml", null, new IOException("disque plein")));
     }
 }

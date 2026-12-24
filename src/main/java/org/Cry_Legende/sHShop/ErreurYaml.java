@@ -1,26 +1,30 @@
 package org.Cry_Legende.sHShop;
 
-import org.yaml.snakeyaml.error.MarkedYAMLException;
+import org.Cry_Legende.socle.FichierYaml;
 
 import java.nio.charset.CharacterCodingException;
 
-/** Pourquoi un fichier YAML ne se lit pas, en une ligne pour le staff : l'endroit, puis ce qui ne va pas. */
+/**
+ * Pourquoi un fichier lu sans le socle (une catégorie, un fichier de données) ne se lit pas, dit comme lui : « nom, ligne
+ * 12 : un guillemet ouvert et jamais refermé ».
+ */
 public final class ErreurYaml {
 
     private ErreurYaml() {
     }
 
-    public static String resume(Throwable erreur) {
-        for (Throwable c = erreur; c != null; c = c.getCause()) {
-            if (c instanceof MarkedYAMLException m && m.getProblemMark() != null) {
-                return "ligne " + (m.getProblemMark().getLine() + 1) + " : " + m.getProblem();
-            }
-            if (c instanceof CharacterCodingException) {
-                return "le fichier n'est pas enregistré en UTF-8 (accents illisibles)";
+    /** {@code texte} : ce qui a été lu, ou null si la lecture du fichier elle-même a échoué. */
+    public static String dire(String fichier, String texte, Exception erreur) {
+        if (erreur instanceof CharacterCodingException) {
+            return fichier + " : pas enregistré en UTF-8, ses accents sont illisibles";
+        }
+        if (texte != null) {
+            try {
+                FichierYaml.lire(fichier, texte);
+            } catch (FichierYaml.Illisible e) {
+                return e.getMessage();
             }
         }
-        String m = String.valueOf(erreur.getMessage());
-        int fin = m.indexOf('\n');
-        return fin < 0 ? m : m.substring(0, fin);
+        return fichier + " : " + erreur.getMessage();
     }
 }

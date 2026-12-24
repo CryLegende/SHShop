@@ -10,7 +10,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Tag;
-import org.bukkit.configuration.Configuration;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -135,29 +134,11 @@ public record Fichiers(YamlConfiguration config, Reglages reglages, Textes texte
 
     private static YamlConfiguration charger(SHShop plugin, String nom, String... contenus) throws Erreur {
         try {
-            YamlConfiguration fichier = FichierConfig.charger(plugin, nom, contenus);
-            sansExemples(fichier, contenus);
-            return fichier;
+            return FichierConfig.charger(plugin, nom, contenus);
         } catch (IOException | InvalidConfigurationException e) {
-            throw new Erreur(nom, ErreurYaml.resume(e));
-        }
-    }
-
-    /**
-     * Une section de contenu écrite dans le fichier du serveur se lit telle quelle : un exemple du jar qui porte le même nom
-     * n'y complète rien (un bouton dont le staff a retiré la commande ne la garde pas). Un segment « * » vaut toute clé.
-     */
-    static void sansExemples(YamlConfiguration fichier, String... contenus) {
-        Configuration jar = fichier.getDefaults();
-        if (jar == null) {
-            return;
-        }
-        for (String chemin : jar.getKeys(true)) {
-            for (String c : contenus) {
-                if (chemin.matches(c.replace(".", "\\.").replace("*", "[^.]+")) && fichier.isSet(chemin)) {
-                    jar.set(chemin, null);
-                }
-            }
+            // la cause dit la ligne et le problème sans répéter le nom du fichier
+            Throwable clair = e.getCause() instanceof InvalidConfigurationException c ? c : e;
+            throw new Erreur(nom, clair.getMessage());
         }
     }
 

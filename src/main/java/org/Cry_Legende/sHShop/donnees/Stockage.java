@@ -1,10 +1,12 @@
 package org.Cry_Legende.sHShop.donnees;
 
 import org.Cry_Legende.sHShop.ErreurYaml;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
@@ -47,10 +49,12 @@ public final class Stockage {
             return null;
         }
         YamlConfiguration y = new YamlConfiguration();
+        String texte = null;
         try {
-            y.load(fichier);
+            texte = Files.readString(fichier.toPath(), StandardCharsets.UTF_8);
+            y.loadFromString(texte);
             return y;
-        } catch (Exception e) {
+        } catch (IOException | InvalidConfigurationException e) {
             File cote = new File(fichier.getParentFile(), fichier.getName() + ".illisible-" + LocalDateTime.now().format(DATE));
             String suite;
             try {
@@ -59,7 +63,7 @@ public final class Stockage {
             } catch (IOException ex) {
                 suite = "impossible à garder de côté (" + ex.getMessage() + ") : le copier avant qu'il soit récrit.";
             }
-            log.severe(fichier.getPath() + " illisible (" + ErreurYaml.resume(e) + "), " + suite);
+            log.severe(ErreurYaml.dire(fichier.getPath(), texte, e) + ". Fichier " + suite);
             return null;
         }
     }

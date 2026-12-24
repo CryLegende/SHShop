@@ -238,15 +238,20 @@ class FormatsTest {
                 piles:
                   bouton-impossible: BARRIER
                 """;
-        // comme au chargement : options nouvelles ajoutées au fichier, valeurs du jar par défaut
+        // comme FichierConfig : options nouvelles ajoutées au fichier, valeurs du jar par défaut sauf dans les sections de contenu
         List<String> contenus = List.of(ConfigMenus.CONTENUS);
         FusionYaml.Resultat complet = FusionYaml.completer(ecrit, jar, contenus);
         assertNull(complet.erreur);
         assertTrue(FusionYaml.verifier(complet.texte, jar, contenus).isEmpty(), "aucune fausse alerte");
         YamlConfiguration serveur = new YamlConfiguration();
         serveur.loadFromString(complet.texte);
-        serveur.setDefaults(YamlConfiguration.loadConfiguration(new File(RESSOURCES, "menu.yml")));
-        Fichiers.sansExemples(serveur, ConfigMenus.CONTENUS);
+        YamlConfiguration livre = YamlConfiguration.loadConfiguration(new File(RESSOURCES, "menu.yml"));
+        for (String chemin : livre.getKeys(true)) {
+            if (serveur.isSet(chemin) && contenus.stream().anyMatch(c -> chemin.matches(c.replace(".", "\\.").replace("*", "[^.]+")))) {
+                livre.set(chemin, null);
+            }
+        }
+        serveur.setDefaults(livre);
         List<String> avert = new ArrayList<>();
         ConfigMenus m = ConfigMenus.lire(serveur, x -> true, avert::add);
         assertEquals(2, m.principal.boutons().size());

@@ -50,7 +50,7 @@ public final class ChargeurCatalogue {
                 try {
                     textes.put(f.getName(), Files.readString(f.toPath(), StandardCharsets.UTF_8));
                 } catch (IOException e) {
-                    erreurs.add("categories/" + f.getName() + " : " + ErreurYaml.resume(e));
+                    erreurs.add(ErreurYaml.dire("categories/" + f.getName(), null, e));
                 }
             }
         }
@@ -69,11 +69,12 @@ public final class ChargeurCatalogue {
             String nomFichier = f.getKey();
             String id = nomFichier.toLowerCase(Locale.ROOT).replaceFirst("\\.yml$", "");
             YamlConfiguration y = new YamlConfiguration();
+            String t = f.getValue();
+            t = !t.isEmpty() && t.charAt(0) == '﻿' ? t.substring(1) : t;
             try {
-                String t = f.getValue();
-                y.loadFromString(!t.isEmpty() && t.charAt(0) == '﻿' ? t.substring(1) : t);
+                y.loadFromString(t);
             } catch (InvalidConfigurationException e) {
-                erreurs.add("categories/" + nomFichier + " : " + ErreurYaml.resume(e));
+                erreurs.add(ErreurYaml.dire("categories/" + nomFichier, t, e));
                 continue;
             }
             categories.add(categorie(id, y, defaut, valide, index, avertissements));
