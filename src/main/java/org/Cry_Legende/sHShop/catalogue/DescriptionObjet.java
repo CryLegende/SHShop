@@ -10,6 +10,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -95,8 +96,10 @@ public final class DescriptionObjet {
 
     private static DescriptionObjet lireSection(ConfigurationSection lue, String ou, Predicate<Material> valide, boolean materiauVide,
                                                 Consumer<String> avertir) {
-        // objet absent du fichier du serveur : celui du jar en entier
-        ConfigurationSection s = lue.getKeys(false).isEmpty() && lue.getDefaultSection() != null ? lue.getDefaultSection() : lue;
+        // l'objet tel qu'il est écrit : une description retirée par le staff ne revient pas du jar ; absent du fichier du
+        // serveur, celui du jar en entier
+        ConfigurationSection s = new MemoryConfiguration();
+        (lue.getKeys(false).isEmpty() && lue.getDefaultSection() != null ? lue.getDefaultSection() : lue).getValues(false).forEach(s::set);
         Cles.verifier(s, CLES, ou, avertir);
         String nomMat = s.getString("materiau", "");
         Material m = null;

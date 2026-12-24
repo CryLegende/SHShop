@@ -238,7 +238,8 @@ class FormatsTest {
                 piles:
                   bouton-impossible: BARRIER
                 """;
-        // comme FichierConfig : options nouvelles ajoutées au fichier, valeurs du jar par défaut sauf dans les sections de contenu
+        // comme FichierConfig : options nouvelles ajoutées au fichier, valeurs du jar par défaut ; dans une section de contenu,
+        // l'entrée du jar que le serveur écrit aussi n'y est plus
         List<String> contenus = List.of(ConfigMenus.CONTENUS);
         FusionYaml.Resultat complet = FusionYaml.completer(ecrit, jar, contenus);
         assertNull(complet.erreur);
@@ -247,7 +248,7 @@ class FormatsTest {
         serveur.loadFromString(complet.texte);
         YamlConfiguration livre = YamlConfiguration.loadConfiguration(new File(RESSOURCES, "menu.yml"));
         for (String chemin : livre.getKeys(true)) {
-            if (serveur.isSet(chemin) && contenus.stream().anyMatch(c -> chemin.matches(c.replace(".", "\\.").replace("*", "[^.]+")))) {
+            if (serveur.isSet(chemin) && contenus.stream().anyMatch(c -> chemin.matches(c.replace(".", "\\.").replace("*", "[^.]+") + "\\..+"))) {
                 livre.set(chemin, null);
             }
         }
