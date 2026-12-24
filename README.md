@@ -6,7 +6,7 @@
 
 *Boutique du serveur : menus d'achat et de vente, /vendre, menu de dépôt, bâtons de vente, rachat des ventes, cours du marché et évènements de prix.*
 
-<img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
+<img src="https://img.shields.io/badge/Paper-26.4-f2a900?style=for-the-badge" alt="Paper 26.4"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
 
 </div>
 
@@ -27,7 +27,7 @@ prix d'une unité = prix de base × modificateur de permission × évènements a
 ```
 
 - **Modificateurs de permission** (`modificateurs` de `config.yml`) : un pourcentage sur l'achat et la vente par nœud ; le meilleur de chaque sens s'applique.
-- **Évènements de prix** (`evenements.yml`) : un pourcentage sur des catégories, articles, matériaux ou tags d'objets, pendant leurs dates, qui peuvent revenir tous les N jours aux mêmes heures (`repetition`, par exemple un week-end sur quatre), ou quand le staff (ou un autre plugin, par commande) les lance avec `/shshop evenement start <id> [durée]`. Des commandes partent de la console quand un évènement commence et quand il finit (`commandes-debut`, `commandes-fin`, par exemple une annonce). Les articles touchés le montrent dans leur description, le menu principal a un bouton pendant l'évènement, `/shshop evenement list` donne l'état et la prochaine date de chacun.
+- **Évènements de prix** (`evenements.yml`) : un pourcentage sur des catégories, articles, matériaux ou tags d'objets, pendant leurs dates, qui peuvent revenir tous les N jours aux mêmes heures (`repetition`, par exemple un week-end sur quatre), ou quand le staff (ou un autre plugin, par commande) les lance avec `/shshop evenement start <id> [durée]`. Des commandes partent de la console quand un évènement commence et quand il finit (`commandes-debut`, `commandes-fin`, par exemple une annonce). Un évènement peut limiter le bonus de chaque joueur (`plafond`) et ne pas compter sur certains canaux (`sans-bonus`, par exemple la vente automatique des coffres). Les articles touchés le montrent dans leur description, le menu principal a un bouton pendant l'évènement, `/shshop evenement list` donne l'état et la prochaine date de chacun, `/shshop evenement bilan <id>` ce que les joueurs ont touché. Un évènement dont une date est illisible ne se lance plus qu'à la main.
 - **Cours du marché** (`marche` de `config.yml`) : un indice par article, borné à ±10 % par défaut, recalculé chaque heure à partir du nombre de joueurs différents qui ont vendu l'article chaque jour (moyenne des 7 derniers jours contre celle des 30 derniers). Plus de vendeurs que d'habitude : le prix baisse ; moins : il monte. Un très gros vendeur ne pèse pas plus qu'un autre joueur. Chaque recalcul ne fait qu'une partie du chemin : le cours ne saute jamais.
 - **Barème des ventes** (`bareme` de `config.yml`, coupé par défaut) : tranches sur le montant vendu par un joueur dans la journée, tous canaux, chacune avec son taux. Quand il s'applique, le joueur le voit dans le menu de dépôt et dans le message de vente.
 - Un article ne se vend jamais plus cher qu'il ne s'achète au même joueur (`vente.jamais-au-dessus-de-l-achat`).
@@ -61,9 +61,11 @@ Base MariaDB (`base-de-donnees` de `config.yml`), écrite par un seul fil, en lo
 
 - `shshop_jours` : par jour, joueur, article et canal, quantités et montants vendus (touchés et bruts) et achetés : barème, cours du marché, statistiques ; gardés 90 jours.
 - `shshop_transactions` : le détail de chaque transaction faite dans la boutique ; gardé 30 jours.
-- `shshop_amorce` : vendeurs par jour et par matériau repris de `reprise/marche.csv`, une seule fois.
+- `shshop_amorce` : vendeurs par jour et par matériau d'avant la boutique, encore lus par le cours du marché.
 
-Sans base joignable, la boutique marche quand même : les écritures attendent en mémoire. Compteur de ventes, classement, rachats, cours du marché et évènements lancés à la main sont dans `donnees/`. Les fichiers de `reprise/` (`ventes.yml`, `top.yml`, `marche.csv`) sont repris une seule fois au démarrage, puis renommés en `.importe`.
+Sans base joignable, la boutique marche quand même : les écritures attendent en mémoire. Compteur de ventes, classement, rachats, cours du marché, évènements lancés à la main et bonus touchés pendant un évènement sont dans `donnees/` ; un fichier illisible y est gardé de côté, jamais écrasé.
+
+Au chargement, la console dit une option inconnue, un nombre écrit en texte, un objet, une catégorie ou un article qui n'existe pas. `/shshop reload` avec un fichier mal écrit garde l'ancienne configuration et donne la ligne à corriger. Au démarrage, la boutique ouvre quand même : textes et menus illisibles sont remplacés par ceux livrés, évènements et bâtons illisibles attendent la correction.
 
 ## API
 
@@ -76,7 +78,7 @@ Sans base joignable, la boutique marche quand même : les écritures attendent e
 - `ConteneurVente` : un plugin ajoute ses conteneurs aux bâtons de vente en enregistrant ce service (`ServicesManager`) ; la boutique lui demande les piles qui se vendent, qu'il retire sous son verrou, et ce qu'il faut remettre si le paiement échoue.
 - Évènements Bukkit `SHShopVenteEvent` et `SHShopAchatEvent` après chaque transaction de la boutique et chaque vente au bâton.
 
-Placeholders : `%shshop_prix_vente_<MATERIAU>%`, `%shshop_prix_achat_<MATERIAU>%`, `%shshop_cours_<MATERIAU>%`, `%shshop_ventes%` (nombre de ventes du joueur : une vente = une opération payée, un clic, un `/vendre`, tout un `/vendre pages`, quel que soit le nombre d'objets différents), `%shshop_ventes_montant%` (SHCoins touchés en vendant depuis le début, sur les canaux de `compteur-montant.canaux` : menu, vendre, dépôt et bâton par défaut, jamais la vente automatique des coffres), `%shshop_ventes_jour%`, `%shshop_evenement%`, `%shshop_top_<n>%`, `%shshop_top_<n>_nom%`, `%shshop_top_<n>_quantite%`, `%shshop_top_<n>_montant%` (aussi dans les menus de la boutique sans PlaceholderAPI).
+Placeholders : `%shshop_prix_vente_<MATERIAU>%`, `%shshop_prix_achat_<MATERIAU>%`, `%shshop_cours_<MATERIAU>%`, `%shshop_ventes%` (nombre de ventes du joueur : une vente = une opération payée, un clic, un `/vendre`, tout un `/vendre pages`, quel que soit le nombre d'objets différents), `%shshop_ventes_montant%` (SHCoins touchés en vendant depuis le début, sur les canaux de `compteur-montant.canaux` : menu, vendre, dépôt et bâton par défaut, jamais la vente automatique des coffres), `%shshop_ventes_jour%`, `%shshop_evenement%`, `%shshop_evenement_<quoi>%` (description, resume, effet, court, fin, reste, fin_minutes, bonus, plafond, plafond_reste), `%shshop_top_<n>%`, `%shshop_top_<n>_nom%`, `%shshop_top_<n>_quantite%`, `%shshop_top_<n>_montant%` (aussi dans les menus de la boutique sans PlaceholderAPI).
 
 ## Dépendances
 
@@ -100,7 +102,7 @@ Placeholders : `%shshop_prix_vente_<MATERIAU>%`, `%shshop_prix_achat_<MATERIAU>%
 | `/shshop stats [jours]` | | Ventes et achats par canal, articles les plus vendus, coût d'un `/vendre tout` (médiane des derniers, part du paiement), d'une vente au bâton et d'un prix. | `shshop.admin.stats` |
 | `/shshop marche [article]` | | Cours du marché : les plus forts écarts, ou le détail d'un article. | `shshop.admin.marche` |
 | `/shshop prix <matériau\|main>` | | Prix d'un objet et le détail du calcul. | `shshop.admin.prix` |
-| `/shshop evenement list\|start <id> [durée]\|stop <id>` | | Évènements de prix. | `shshop.admin.evenement` |
+| `/shshop evenement list\|start <id> [durée]\|stop <id>\|bilan <id>` | | Évènements de prix : état, lancement et arrêt à la main, bonus touché pendant celui en cours. | `shshop.admin.evenement` |
 | `/shshop top` | | Classement des objets les plus vendus, valeurs exactes. | `shshop.admin.top` |
 | `/shshop baton give <joueur> <bâton> [quantité] [utilisations]` | `donner` | Donne des bâtons de vente à un joueur connecté (sans message pour lui), comme un `/give`. | `shshop.admin.baton` |
 | `/shshop baton list` | `liste` | Les bâtons de `batons.yml` et les plugins qui ajoutent leurs conteneurs. | `shshop.admin.baton` |
@@ -146,7 +148,6 @@ plugins/SHShop/
 │   ├── <a href="src/main/resources/categories/blocs.yml">blocs.yml</a>     format complet en tête du fichier
 │   └── <a href="src/main/resources/categories/agriculture.yml">agriculture.yml</a>
 ├── donnees/          écrit par le plugin
-├── reprise/          fichiers repris une fois au démarrage
 └── assets/           noms des objets, refaits à chaque version du jeu
 </pre>
 

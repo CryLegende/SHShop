@@ -3,8 +3,11 @@
 #     materiau: GOLD_INGOT       # matériau du jeu
 #     quantite: 1                # nombre affiché sur l'icône
 #     nom: '&6&lVos SHCoins'     # couleurs & et &#RRGGBB
-#     lore: ['&7ligne 1', '']    # description
-#     enchantements: {sharpness: 1}
+#     lore:                      # description
+#       - '&7ligne 1'
+#       - ''
+#     enchantements:
+#       sharpness: 1
 #     brillant: true             # effet d'enchantement
 #     modele: 'minecraft:diamond'   # item_model
 #     donnees-modele: 1.0        # custom model data
@@ -21,10 +24,11 @@ principal:
   remplissage:
     materiau: BLACK_STAINED_GLASS_PANE
     nom: " "
-  # Boutons : case (ou cases: [3, 4, 5]), objet, puis UNE action :
+  # Boutons : case (ou cases, une liste : « - 3 », ou une plage « - 3-5 »), objet, puis UNE action :
   #   categorie: <id>              ouvre la catégorie
-  #   commandes: ['[joueur] heads', '[console] give {joueur} stone']   commandes lancées au clic ([joueur] : par le
-  #                                joueur, sans évènement de commande ; [console] : par la console, {joueur} = son pseudo)
+  #   commandes:                   commandes lancées au clic ([joueur] : par le joueur, sans évènement de commande ;
+  #     - '[joueur] heads'         [console] : par la console, {joueur} = son pseudo)
+  #     - '[console] give {joueur} stone'
   #   action: recherche            demande le nom d'un objet et montre les articles qui lui ressemblent
   # si-evenement: true : le bouton n'apparaît que pendant un évènement de prix, une fois par évènement actif (le n-ième
   #   dans la n-ième case de « cases »), avec l'icône de l'évènement (icone de evenements.yml) ; son clic ouvre les objets
@@ -87,7 +91,8 @@ principal:
           - "%shshop_top_4%"
           - "%shshop_top_5%"
     evenement:
-      cases: [4]
+      cases:
+        - 4
       objet:
         materiau: NETHER_STAR
         brillant: true
@@ -117,7 +122,19 @@ principal:
           - " &8• &7Début : &f{prochain-debut} &8(dans {prochain-dans})"
       si-evenement: aucun
     vitres-grises:
-      cases: [3, 5, 10, 11, 15, 16, 18, 26, 28, 34, 39, 41]
+      cases:
+        - 3
+        - 5
+        - 10
+        - 11
+        - 15
+        - 16
+        - 18
+        - 26
+        - 28
+        - 34
+        - 39
+        - 41
       objet:
         materiau: GRAY_STAINED_GLASS_PANE
         nom: " "

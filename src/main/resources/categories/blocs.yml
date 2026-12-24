@@ -8,10 +8,17 @@
 #     precedent: 48
 #     retour: 49
 #     suivant: 50
-#   decors:                                      # cases sans prix ; « pages: [1, 2] » pour certaines pages seulement
+#   decors:                                      # cases sans prix
 #     solde:
 #       case: 53
-#       objet: {materiau: GOLD_INGOT, nom: '&6&lVos SHCoins', lore: ['&f{solde} SHCoins']}   # {solde} = argent du joueur
+#       objet:
+#         materiau: GOLD_INGOT
+#         nom: '&6&lVos SHCoins'
+#         lore:
+#           - '&f{solde} SHCoins'                  # {solde} = argent du joueur
+#       pages:                                     # facultatif : seulement sur ces pages
+#         - 1
+#         - 2
 #   articles:
 #     stone:                                     # id unique dans la catégorie (clé : <categorie>:<id>)
 #       objet: STONE                             # matériau, ou objet en forme longue

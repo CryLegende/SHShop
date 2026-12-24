@@ -17,11 +17,9 @@
 #                    fichier d'exemple
 #   evenements.yml   évènements de prix
 #   batons.yml       bâtons de vente : réglages et liste des bâtons (son en-tête explique tout)
-#   donnees/         compteur de ventes, classement, rachats, cours du marché, évènements lancés à la main (écrits par
-#                    le plugin, ne pas modifier)
-#   reprise/         fichiers repris une seule fois au démarrage puis renommés en .importe : ventes.yml (compteur,
-#                    « joueurs: <uuid>: <n> »), top.yml (classement, « <MATERIAU>: {quantite: n, montant: m} »),
-#                    marche.csv (cours du marché, « jour;materiau;joueurs_distincts;quantite;montant »)
+#   donnees/         compteur de ventes, classement, rachats, cours du marché, évènements lancés à la main, bonus touchés
+#                    pendant un évènement (écrits par le plugin, ne pas modifier). Un fichier illisible est gardé de côté
+#                    (« .illisible-<date> ») et la console le dit.
 #   assets/          noms français et anglais des objets, refaits par le plugin à chaque version du jeu (ne pas modifier)
 #
 # Commandes :
@@ -42,10 +40,11 @@
 #   /shshop evenement list            évènements de prix et leur état
 #   /shshop evenement start <id> [durée]   lance un évènement (durée : 30m, 2h, 1j ; sans durée, jusqu'à stop)
 #   /shshop evenement stop <id>       arrête un évènement (un évènement daté reste arrêté jusqu'à sa date de fin)
+#   /shshop evenement bilan <id>      bonus touché pendant l'évènement en cours : joueurs, total, dix premiers
 #   /shshop top                       classement des objets les plus vendus, valeurs exactes
 #   /shshop baton give <joueur> <bâton> [quantité] [utilisations]   donne des bâtons de vente (joueur connecté)
 #   /shshop baton list                les bâtons de vente et les plugins qui ajoutent leurs conteneurs
-#   /shshop marche, prix, evenement, top, baton et reload marchent aussi depuis la console.
+#   Tout /shshop marche aussi depuis la console (sauf « prix main »).
 #
 # Permissions :
 #   shshop.use               /shop (tous par défaut)
@@ -230,7 +229,7 @@ marche:
   lissage: 0.1
   # En dessous de ce nombre moyen de vendeurs par jour (référence), l'article revient doucement à 0 %
   minimum-reference: 2
-  # Délai entre deux recalculs, en minutes
+  # Délai entre deux recalculs, en minutes (5 au moins)
   recalcul-minutes: 60
   # Hors du marché : prix fixe (un article peut aussi dire marche: false dans son fichier)
   exclus:

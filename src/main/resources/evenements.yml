@@ -6,25 +6,30 @@
 #   <id>:
 #     nom: '&dNom affiché'            # lore des articles touchés, bouton du menu principal, %shshop_evenement%
 #     cibles:
-#       categories: [agriculture]     # id des catégories (nom du fichier)
-#       articles: ['blocs:stone']     # <categorie>:<id de l'article>
-#       materiaux: [WHEAT]            # matériaux du jeu
-#       tags: ['#minecraft:logs']     # tags d'objets du jeu
+#       categories:                   # id des catégories (nom du fichier)
+#         - agriculture
+#       articles:                     # <categorie>:<id de l'article>
+#         - 'blocs:stone'
+#       materiaux:                    # matériaux du jeu
+#         - WHEAT
+#       tags:                         # tags d'objets du jeu
+#         - '#minecraft:logs'
 #     achat: -10                      # % sur le prix d'achat (-10 = 10 % moins cher)
 #     vente: 20                       # % sur le prix de vente (20 = rapporte 20 % de plus)
 #     debut: '2026-12-24 18:00'       # facultatif, au fuseau de config.yml
-#     fin: '2026-12-26 23:59'         # facultatif
+#     fin: '2026-12-26 23:59'         # facultatif ; une date illisible : l'évènement ne se lance plus qu'à la main
 #     repetition: 0                   # jours : la période debut → fin revient tous les N jours, aux mêmes heures
 #                                     # (7 = chaque semaine). Demande un début et une fin. 0 ou absent = une seule fois.
-#     commandes-debut: []             # lancées par la console quand il commence (dates, répétition ou /shshop evenement
-#     commandes-fin: []               # start), et quand il finit. {nom}, {achat}, {vente}, {fin} (« 21/12 00:00 »)
+#     commandes-debut:                # lancées par la console quand il commence (dates, répétition ou /shshop evenement
+#       - 'broadcast {nom} : {vente}'   # start) ; {nom}, {achat}, {vente}, {fin} (« 21/12 00:00 »)
+#     commandes-fin: []               # lancées quand il finit ([] = aucune)
 #     icone: WHEAT                    # icône de son bouton dans le menu principal (sinon celle de menu.yml)
 #     description: 'Les objets de la catégorie Agriculture'   # bouton du menu ; {vente}/{achat} = « 40 % »
 #     resume: 'vos récoltes se vendent {vente} plus cher'      # phrase courte (%shshop_evenement_resume%, Jake)
 #     plafond: 50000                  # bonus maximal par joueur et par période (ce que l'évènement rapporte en plus à la
 #                                     # vente, ou fait économiser à l'achat) ; ensuite, prix normal. 0 ou absent = sans
-#     sans-bonus: [coffre]            # canaux de vente sans le bonus : coffre (vente automatique des coffres), baton,
-#                                     # menu, vendre, depot
+#     sans-bonus:                     # canaux de vente sans le bonus : coffre (vente automatique des coffres), baton,
+#       - coffre                      # menu, vendre, depot
 #
 # Le bonus de chaque joueur est gardé dans donnees/primes.yml jusqu'à la fin de la période (il tient au redémarrage).
 # Une vente ne dépasse jamais le prix d'achat du même objet (config.yml, vente.jamais-au-dessus-de-l-achat) : l'effet
