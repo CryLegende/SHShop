@@ -1,7 +1,7 @@
 package org.Cry_Legende.sHShop.batons;
 
-import org.Cry_Legende.sHShop.ConversionObjets;
-import org.Cry_Legende.sHShop.Dons;
+import org.Cry_Legende.socle.ConversionObjets;
+import org.Cry_Legende.socle.Dons;
 import org.Cry_Legende.sHShop.Montants;
 import org.Cry_Legende.sHShop.SHShop;
 import org.Cry_Legende.sHShop.Textes;

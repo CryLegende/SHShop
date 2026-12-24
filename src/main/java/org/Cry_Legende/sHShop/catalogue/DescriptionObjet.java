@@ -3,7 +3,7 @@ package org.Cry_Legende.sHShop.catalogue;
 import com.destroystokyo.paper.profile.PlayerProfile;
 import com.destroystokyo.paper.profile.ProfileProperty;
 import net.kyori.adventure.text.Component;
-import org.Cry_Legende.sHShop.NomsJeu;
+import org.Cry_Legende.socle.NomsJeu;
 import org.Cry_Legende.sHShop.Textes;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;

@@ -28,6 +28,7 @@ import org.Cry_Legende.sHShop.prix.Bareme;
 import org.Cry_Legende.sHShop.prix.EtatPrix;
 import org.Cry_Legende.sHShop.prix.Evenements;
 import org.Cry_Legende.sHShop.prix.MoteurPrix;
+import org.Cry_Legende.socle.DialogBlindness;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.NamespacedKey;

@@ -1,6 +1,6 @@
 package org.Cry_Legende.sHShop.batons;
 
-import org.Cry_Legende.sHShop.NomsJeu;
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;

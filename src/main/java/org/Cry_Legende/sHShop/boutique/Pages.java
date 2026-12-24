@@ -1,6 +1,6 @@
 package org.Cry_Legende.sHShop.boutique;
 
-import org.Cry_Legende.sHShop.Dons;
+import org.Cry_Legende.socle.Dons;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 

@@ -4,6 +4,7 @@ import org.Cry_Legende.sHShop.catalogue.Article;
 import org.Cry_Legende.sHShop.prix.Bareme;
 import org.Cry_Legende.sHShop.prix.Marche;
 import org.Cry_Legende.sHShop.prix.Modificateurs;
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;

@@ -5,6 +5,7 @@ import org.Cry_Legende.sHShop.catalogue.Catalogue;
 import org.Cry_Legende.sHShop.catalogue.ChargeurCatalogue;
 import org.Cry_Legende.sHShop.menus.ConfigMenus;
 import org.Cry_Legende.sHShop.prix.Evenements;
+import org.Cry_Legende.socle.FichierConfig;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;

@@ -2,6 +2,7 @@ package org.Cry_Legende.sHShop;
 
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
