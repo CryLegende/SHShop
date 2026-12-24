@@ -1,7 +1,7 @@
 package org.Cry_Legende.sHShop;
 
-import me.clip.placeholderapi.PlaceholderAPI;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
+import org.Cry_Legende.socle.Variables;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
@@ -13,7 +13,7 @@ final class LienPapi {
     }
 
     static String remplir(Player p, String texte) {
-        return PlaceholderAPI.setPlaceholders(p, texte);
+        return Variables.remplacer(p, texte);
     }
 
     /** Enregistre %shshop_…% ; l'extension est gardée au rechargement de PlaceholderAPI. */
