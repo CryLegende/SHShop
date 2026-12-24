@@ -95,6 +95,9 @@ public final class Evenements {
     public record Forcage(boolean marche, long jusqua) {
     }
 
+    /** Le fichier n'a pas pu être lu : aucun évènement, mais ceux en cours ne sont pas finis pour autant (plafonds, lancements). */
+    public static final Evenements INCONNUS = new Evenements(List.of());
+
     private final List<EvenementPrix> liste;
     private final Map<String, EvenementPrix> parId;
 

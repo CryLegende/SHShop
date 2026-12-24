@@ -15,14 +15,19 @@ import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 
 /**
- * Tous les fichiers de réglages et de contenu, lus ensemble. Un fichier illisible fait échouer la lecture entière en le
- * nommant : au rechargement, l'ancienne configuration reste en place.
+ * Tous les fichiers de réglages et de contenu, lus ensemble. Au rechargement, un fichier illisible fait échouer la lecture
+ * entière en le nommant : l'ancienne configuration reste en place. Au démarrage, la boutique ouvre quand même (sauf sans
+ * config.yml) : la copie livrée remplace des textes ou des menus illisibles, des évènements ou des bâtons illisibles sont
+ * absents jusqu'à ce que le fichier soit corrigé.
  */
 public record Fichiers(YamlConfiguration config, Reglages reglages, Textes textes, ConfigMenus menus, Evenements evenements,
                        Catalogue catalogue, ConfigBatons batons, List<String> avertissements) {
@@ -43,17 +48,17 @@ public record Fichiers(YamlConfiguration config, Reglages reglages, Textes texte
     }
 
     /**
-     * Lit tout. {@code demarrage} : une catégorie illisible est seulement sautée (signalée) ; au rechargement elle fait
-     * échouer la lecture.
+     * Lit tout. {@code demarrage} : un fichier illisible (une catégorie comprise) est signalé et la boutique s'en passe ;
+     * au rechargement il fait échouer la lecture.
      */
     public static Fichiers lire(SHShop plugin, boolean demarrage) throws Erreur {
         List<String> avert = new ArrayList<>();
         YamlConfiguration config = charger(plugin, "config.yml", "recherche.synonymes");
         Reglages reglages = Reglages.lire(config, plugin.getLogger());
-        Textes textes = new Textes(charger(plugin, "messages.yml"));
-        ConfigMenus menus = ConfigMenus.lire(charger(plugin, "menu.yml", "principal.boutons"), Fichiers::objetValide, avert::add);
-        YamlConfiguration evt = charger(plugin, "evenements.yml", "evenements");
-        Evenements evenements = Evenements.lire(evt, reglages.fuseau, Fichiers::tag, avert::add);
+        Textes textes = new Textes(ouCopie(plugin, demarrage, "messages.yml"));
+        ConfigMenus menus = ConfigMenus.lire(ouCopie(plugin, demarrage, "menu.yml", "principal.boutons"), Fichiers::objetValide, avert::add);
+        YamlConfiguration evt = ouRien(plugin, demarrage, "evenements.yml", "evenements");
+        Evenements evenements = evt == null ? Evenements.INCONNUS : Evenements.lire(evt, reglages.fuseau, Fichiers::tag, avert::add);
         File dossier = new File(plugin.getDataFolder(), "categories");
         ChargeurCatalogue.Resultat r = ChargeurCatalogue.charger(dossier, reglages.comparaison, Fichiers::objetValide);
         if (!r.erreurs().isEmpty()) {
@@ -67,19 +72,49 @@ public record Fichiers(YamlConfiguration config, Reglages reglages, Textes texte
             }
         }
         avert.addAll(r.avertissements());
-        ConfigBatons batons = ConfigBatons.lire(charger(plugin, "batons.yml", "batons"), plugin.getLogger(), avert::add,
+        YamlConfiguration bat = ouRien(plugin, demarrage, "batons.yml", "batons");
+        ConfigBatons batons = ConfigBatons.lire(bat == null ? new YamlConfiguration() : bat, plugin.getLogger(), avert::add,
                 Fichiers::objetValide, Material::isBlock);
         return new Fichiers(config, reglages, textes, menus, evenements, r.catalogue(), batons, List.copyOf(avert));
+    }
+
+    /** Le fichier ; illisible au démarrage : la copie livrée avec le plugin. */
+    private static YamlConfiguration ouCopie(SHShop plugin, boolean demarrage, String nom, String... contenus) throws Erreur {
+        try {
+            return charger(plugin, nom, contenus);
+        } catch (Erreur e) {
+            if (!demarrage) {
+                throw e;
+            }
+            signaler(plugin, e, "sa copie livrée avec le plugin le remplace");
+            return YamlConfiguration.loadConfiguration(new InputStreamReader(
+                    Objects.requireNonNull(plugin.getResource(nom)), StandardCharsets.UTF_8));
+        }
+    }
+
+    /** Le fichier ; illisible au démarrage : null (des exemples ne doivent jamais passer pour les vrais prix). */
+    private static YamlConfiguration ouRien(SHShop plugin, boolean demarrage, String nom, String... contenus) throws Erreur {
+        try {
+            return charger(plugin, nom, contenus);
+        } catch (Erreur e) {
+            if (!demarrage) {
+                throw e;
+            }
+            signaler(plugin, e, "la boutique fait sans");
+            return null;
+        }
+    }
+
+    private static void signaler(SHShop plugin, Erreur e, String suite) {
+        plugin.getLogger().severe(e.fichier + " illisible (" + e.getMessage() + ") : " + suite
+                + ". Corrigez-le, puis /shshop reload.");
     }
 
     private static YamlConfiguration charger(SHShop plugin, String nom, String... contenus) throws Erreur {
         try {
             return FichierConfig.charger(plugin, nom, contenus);
         } catch (IOException | InvalidConfigurationException e) {
-            Throwable c = e instanceof InvalidConfigurationException && e.getCause() != null ? e.getCause() : e;
-            String m = String.valueOf(c.getMessage());
-            int ligne = m.indexOf('\n');
-            throw new Erreur(nom, ligne < 0 ? m : m.substring(0, ligne));
+            throw new Erreur(nom, ErreurYaml.resume(e));
         }
     }
 

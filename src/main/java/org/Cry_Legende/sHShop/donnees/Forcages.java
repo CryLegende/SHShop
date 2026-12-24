@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 import java.util.logging.Logger;
 
 /** Évènements de prix lancés ou arrêtés à la main (donnees/evenements.yml) : ils tiennent après un redémarrage. */
@@ -37,8 +38,17 @@ public final class Forcages {
         etat = Map.copyOf(m);
     }
 
-    public synchronized void remplacer(Map<String, Evenements.Forcage> m) {
-        etat = Map.copyOf(m);
+    /**
+     * Garde seulement ce que rend {@code tri} ; vrai si un lancement est parti. Fait d'un bloc : un évènement que le staff
+     * lance au même instant n'est jamais effacé par le ménage.
+     */
+    public synchronized boolean garder(UnaryOperator<Map<String, Evenements.Forcage>> tri) {
+        Map<String, Evenements.Forcage> gardes = tri.apply(etat);
+        if (gardes.size() == etat.size()) {
+            return false;
+        }
+        etat = Map.copyOf(gardes);
+        return true;
     }
 
     public void charger() {

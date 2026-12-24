@@ -284,12 +284,15 @@ public final class SHShop extends JavaPlugin implements Listener {
         Reglages r = f.reglages();
         List<Evenements.EvenementPrix> actifs = f.evenements().actifs(forcages.etat(), maintenant);
         prochainEvenement = f.evenements().prochainChangement(forcages.etat(), maintenant);
-        transitions(f.evenements(), actifs, maintenant);
+        boolean connus = f.evenements() != Evenements.INCONNUS;
+        if (connus) {
+            transitions(f.evenements(), actifs, maintenant);
+        }
         java.util.Map<String, String> periodes = new java.util.HashMap<>();
         for (Evenements.EvenementPrix e : actifs) {
             periodes.put(e.id(), calculerPeriode(e, maintenant));
         }
-        if (primes != null) {
+        if (primes != null && connus) {
             primes.garder(periodes.values());
         }
         return EtatPrix.construire(f.catalogue(), actifs, cours.indices(), r.marcheActif, r.marcheAchat, r.marcheVente,
@@ -391,9 +394,7 @@ public final class SHShop extends JavaPlugin implements Listener {
             return;
         }
         Evenements e = fichiers.evenements();
-        java.util.Map<String, Evenements.Forcage> gardes = e.nettoyer(forcages.etat(), maintenant);
-        if (gardes.size() != forcages.etat().size()) {
-            forcages.remplacer(gardes);
+        if (e != Evenements.INCONNUS && forcages.garder(f -> e.nettoyer(f, maintenant))) {
             forcages.sauvegarder();
         }
         reconstruirePrix();

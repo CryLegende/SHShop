@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHShop.catalogue;
 
+import org.Cry_Legende.sHShop.ErreurYaml;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -45,7 +46,7 @@ public final class ChargeurCatalogue {
                 try {
                     textes.put(f.getName(), Files.readString(f.toPath(), StandardCharsets.UTF_8));
                 } catch (IOException e) {
-                    erreurs.add("categories/" + f.getName() + " : " + e.getMessage());
+                    erreurs.add("categories/" + f.getName() + " : " + ErreurYaml.resume(e));
                 }
             }
         }
@@ -68,9 +69,7 @@ public final class ChargeurCatalogue {
                 String t = f.getValue();
                 y.loadFromString(!t.isEmpty() && t.charAt(0) == '﻿' ? t.substring(1) : t);
             } catch (InvalidConfigurationException e) {
-                String m = String.valueOf(e.getMessage());
-                int ligne = m.indexOf('\n');
-                erreurs.add("categories/" + nomFichier + " : " + (ligne < 0 ? m : m.substring(0, ligne)));
+                erreurs.add("categories/" + nomFichier + " : " + ErreurYaml.resume(e));
                 continue;
             }
             categories.add(categorie(id, y, defaut, valide, index, avertissements));
