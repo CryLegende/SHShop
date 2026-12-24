@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHShop.prix;
 
+import org.Cry_Legende.sHShop.Cles;
 import org.Cry_Legende.sHShop.catalogue.Article;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
@@ -31,6 +32,8 @@ public final class Evenements {
 
     public static final DateTimeFormatter FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private static final long JOUR = 86_400_000L;
+    private static final List<String> CLES = List.of("nom", "cibles", "achat", "vente", "debut", "fin", "repetition", "commandes-debut",
+            "commandes-fin", "icone", "description", "resume", "plafond", "sans-bonus");
 
     /**
      * Un évènement : multiplicateurs (1 = sans effet), dates en ms (début MIN / fin MAX quand absentes), répétition en
@@ -124,6 +127,11 @@ public final class Evenements {
                     avertir.accept(ou + " : section attendue");
                     continue;
                 }
+                Cles.verifier(e, CLES, ou, avertir);
+                ConfigurationSection cibles = e.getConfigurationSection("cibles");
+                if (cibles != null) {
+                    Cles.verifier(cibles, List.of("categories", "articles", "materiaux", "tags"), ou + " cibles", avertir);
+                }
                 String id = brut.toLowerCase(Locale.ROOT);
                 Set<String> categories = minuscules(e.getStringList("cibles.categories"));
                 Set<String> articles = minuscules(e.getStringList("cibles.articles"));
@@ -143,10 +151,16 @@ public final class Evenements {
                     }
                     materiaux.addAll(t);
                 }
-                long debut = date(e.getString("debut", ""), fuseau, ou + " debut", avertir);
-                long fin = date(e.getString("fin", ""), fuseau, ou + " fin", avertir);
+                Long debutLu = date(e.getString("debut", ""), fuseau, ou + " debut", avertir);
+                Long finLue = date(e.getString("fin", ""), fuseau, ou + " fin", avertir);
+                // une date illisible coupe les deux : sans sa vraie fin, l'évènement ne s'arrêterait jamais
+                long debut = debutLu == null || finLue == null ? Long.MIN_VALUE : debutLu;
+                long fin = debutLu == null || finLue == null ? Long.MIN_VALUE : finLue;
+                if (debut != Long.MIN_VALUE && fin != Long.MIN_VALUE && fin <= debut) {
+                    avertir.accept(ou + " : la fin est avant le début, il n'aura pas lieu");
+                }
                 boolean dates = debut != Long.MIN_VALUE || fin != Long.MIN_VALUE;
-                int repetition = Math.max(0, e.getInt("repetition", 0));
+                int repetition = Math.max(0, (int) Cles.nombre(e, "repetition", 0, ou, avertir));
                 if (repetition > 0) {
                     if (debut == Long.MIN_VALUE || fin == Long.MIN_VALUE || fin <= debut) {
                         avertir.accept(ou + " : « repetition » demande un début et une fin (fin après le début), ignorée");
@@ -166,13 +180,14 @@ public final class Evenements {
                         icone = null;
                     }
                 }
-                double plafond = e.getDouble("plafond", 0);
+                double plafond = Cles.nombre(e, "plafond", 0, ou, avertir);
                 if (!(plafond >= 0) || !Double.isFinite(plafond)) {
                     avertir.accept(ou + " : « plafond » doit être un nombre positif ou 0, ignoré");
                     plafond = 0;
                 }
                 out.add(new EvenementPrix(id, e.getString("nom", id), Set.copyOf(categories), Set.copyOf(articles), Set.copyOf(materiaux),
-                        Math.max(0, 1 + e.getDouble("achat", 0) / 100.0), Math.max(0, 1 + e.getDouble("vente", 0) / 100.0),
+                        Math.max(0, 1 + Cles.nombre(e, "achat", 0, ou, avertir) / 100.0),
+                        Math.max(0, 1 + Cles.nombre(e, "vente", 0, ou, avertir) / 100.0),
                         debut == Long.MIN_VALUE ? Long.MIN_VALUE : debut, fin == Long.MIN_VALUE ? Long.MAX_VALUE : fin, dates,
                         repetition, fuseau, commandes(e.getStringList("commandes-debut")), commandes(e.getStringList("commandes-fin")),
                         icone, e.getString("description", ""), e.getString("resume", ""), plafond,
@@ -205,15 +220,17 @@ public final class Evenements {
         return List.copyOf(out);
     }
 
-    private static long date(String texte, ZoneId fuseau, String ou, Consumer<String> avertir) {
+    /** La date écrite en ms, Long.MIN_VALUE sans date, null (signalé) si elle est illisible. */
+    private static Long date(String texte, ZoneId fuseau, String ou, Consumer<String> avertir) {
         if (texte == null || texte.isBlank()) {
             return Long.MIN_VALUE;
         }
         try {
             return LocalDateTime.parse(texte.strip(), FORMAT).atZone(fuseau).toInstant().toEpochMilli();
         } catch (DateTimeParseException e) {
-            avertir.accept(ou + " : date illisible « " + texte + " » (format 2026-12-24 18:00), ignorée");
-            return Long.MIN_VALUE;
+            avertir.accept(ou + " : date illisible « " + texte + " » (écrire comme 2026-12-24 18:00) : en attendant, il ne se lance"
+                    + " qu'à la main");
+            return null;
         }
     }
 

@@ -5,6 +5,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.permissions.Permissible;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Un article d'une catégorie : l'objet, sa place dans le menu et ses prix de base (à l'unité). Clé unique
@@ -19,14 +20,19 @@ public final class Article {
         /** Même matériau, quoi qu'il porte. */
         MATERIAU;
 
-        public static Comparaison lire(String texte, Comparaison defaut) {
+        /** La comparaison écrite, ou {@code defaut} sans texte ; un mot inconnu prend aussi le défaut, avec un avertissement. */
+        public static Comparaison lire(String texte, Comparaison defaut, String ou, Consumer<String> avertir) {
             if (texte == null || texte.isBlank()) {
                 return defaut;
             }
             return switch (texte.strip().toLowerCase(java.util.Locale.ROOT)) {
                 case "materiau", "matériau", "material" -> MATERIAU;
                 case "complet", "full" -> COMPLET;
-                default -> defaut;
+                default -> {
+                    avertir.accept(ou + " : comparaison inconnue « " + texte + " » (complet ou materiau), « "
+                            + defaut.name().toLowerCase(java.util.Locale.ROOT) + " » gardé");
+                    yield defaut;
+                }
             };
         }
     }

@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHShop.batons;
 
+import org.Cry_Legende.sHShop.Cles;
 import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -22,6 +23,9 @@ import java.util.logging.Logger;
  * avertissement (les autres restent) ; les bâtons déjà donnés d'un id absent ne vendent plus rien.
  */
 public final class ConfigBatons {
+
+    private static final List<String> CLES = List.of("multiplicateur", "utilisations", "materiau", "nom", "description", "brillant",
+            "modele");
 
     public final boolean confirmation;
     public final long confirmationMs;
@@ -67,13 +71,15 @@ public final class ConfigBatons {
                     avert.accept("batons.yml : bâton « " + cle + " » écrit deux fois, le second est ignoré");
                     continue;
                 }
+                String ou = "batons.yml (batons." + cle + ")";
+                Cles.verifier(b, CLES, ou, avert);
                 Material m = NomsJeu.materiau(b.getString("materiau", "GOLDEN_HOE"), log, "batons.yml (batons." + cle + ".materiau)");
                 if (m == null || !objet.test(m)) {
                     avert.accept("batons.yml : bâton « " + cle + " » sans matériau valide, ignoré");
                     continue;
                 }
-                double mult = b.getDouble("multiplicateur", 1.0);
-                int util = b.getInt("utilisations", 0);
+                double mult = Cles.nombre(b, "multiplicateur", 1.0, ou, avert);
+                int util = (int) Cles.nombre(b, "utilisations", 0, ou, avert);
                 if (!(mult > 0) || !Double.isFinite(mult) || util < 1) {
                     avert.accept("batons.yml : bâton « " + cle + " » : multiplicateur > 0 et utilisations ≥ 1 attendus, ignoré");
                     continue;

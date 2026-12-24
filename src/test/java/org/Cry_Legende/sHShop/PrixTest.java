@@ -222,8 +222,8 @@ class PrixTest {
         assertEquals(0.9, e.achat(), EPS);
         assertTrue(e.categories().contains("agriculture"));
         assertTrue(e.materiaux().containsAll(Set.of(Material.WHEAT, Material.OAK_LOG)));
-        assertTrue(e.date());
-        assertEquals(Long.MAX_VALUE, e.fin());
+        // sa fin est illisible : il ne commence pas tout seul, il ne s'arrêterait plus
+        assertFalse(e.date());
         assertEquals(2, avert.size());
     }
 

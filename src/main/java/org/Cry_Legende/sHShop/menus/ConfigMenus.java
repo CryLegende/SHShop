@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHShop.menus;
 
+import org.Cry_Legende.sHShop.Cles;
 import org.Cry_Legende.sHShop.catalogue.DescriptionObjet;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
@@ -49,6 +50,11 @@ public final class ConfigMenus {
     public record Recherche(String titre, int lignes, DescriptionObjet remplissage, int[] cases) {
     }
 
+    private static final List<String> CLES_BOUTON = List.of("case", "cases", "objet", "categorie", "commandes", "action", "si-evenement",
+            "commande");
+    /** Sections de menu.yml aux clés libres : les boutons du menu principal et chaque objet décrit. */
+    public static final String[] CONTENUS = {"principal.boutons", "*.remplissage", "*.*.objet", "quantite.boutons.*.objet", "piles.bouton",
+            "piles.bouton-impossible"};
     public static final List<String> BOUTONS_QUANTITE = List.of("definir-1", "retirer-10", "retirer-1", "ajouter-1", "ajouter-10",
             "definir-16", "definir-64", "acheter", "vendre", "tout-vendre", "acheter-plus", "precise", "remplir", "retour");
 
@@ -186,8 +192,12 @@ public final class ConfigMenus {
             avertir.accept(ou + " : objet absent ou inconnu, bouton ignoré");
             return null;
         }
+        Cles.verifier(s, CLES_BOUTON, ou, avertir);
         String categorie = s.getString("categorie", "");
         String action = s.getString("action", "");
+        if (!action.isBlank() && !action.strip().equalsIgnoreCase("recherche")) {
+            avertir.accept(ou + " : action inconnue « " + action + " » (possible : recherche)");
+        }
         return new Bouton(id, cases, objet, categorie.isBlank() ? null : categorie.strip().toLowerCase(java.util.Locale.ROOT),
                 List.copyOf(s.getStringList("commandes")), action.isBlank() ? null : action.strip().toLowerCase(java.util.Locale.ROOT),
                 "true".equalsIgnoreCase(String.valueOf(s.get("si-evenement", false)).strip()), s.getString("commande", ""),

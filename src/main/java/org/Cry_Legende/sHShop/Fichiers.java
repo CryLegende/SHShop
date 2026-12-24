@@ -10,6 +10,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Tag;
+import org.bukkit.configuration.Configuration;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -55,8 +56,8 @@ public record Fichiers(YamlConfiguration config, Reglages reglages, Textes texte
         List<String> avert = new ArrayList<>();
         YamlConfiguration config = charger(plugin, "config.yml", "recherche.synonymes");
         Reglages reglages = Reglages.lire(config, plugin.getLogger());
-        Textes textes = new Textes(ouCopie(plugin, demarrage, "messages.yml"));
-        ConfigMenus menus = ConfigMenus.lire(ouCopie(plugin, demarrage, "menu.yml", "principal.boutons"), Fichiers::objetValide, avert::add);
+        Textes textes = new Textes(ouCopie(plugin, demarrage, "messages.yml", "evenement.sans-bonus"));
+        ConfigMenus menus = ConfigMenus.lire(ouCopie(plugin, demarrage, "menu.yml", ConfigMenus.CONTENUS), Fichiers::objetValide, avert::add);
         YamlConfiguration evt = ouRien(plugin, demarrage, "evenements.yml", "evenements");
         Evenements evenements = evt == null ? Evenements.INCONNUS : Evenements.lire(evt, reglages.fuseau, Fichiers::tag, avert::add);
         File dossier = new File(plugin.getDataFolder(), "categories");
@@ -72,10 +73,32 @@ public record Fichiers(YamlConfiguration config, Reglages reglages, Textes texte
             }
         }
         avert.addAll(r.avertissements());
+        ciblesInconnues(menus, evenements, r.catalogue(), avert);
         YamlConfiguration bat = ouRien(plugin, demarrage, "batons.yml", "batons");
         ConfigBatons batons = ConfigBatons.lire(bat == null ? new YamlConfiguration() : bat, plugin.getLogger(), avert::add,
                 Fichiers::objetValide, Material::isBlock);
         return new Fichiers(config, reglages, textes, menus, evenements, r.catalogue(), batons, List.copyOf(avert));
+    }
+
+    /** Un bouton du menu principal ou un évènement qui vise une catégorie ou un article absent ne ferait rien, sans le dire. */
+    static void ciblesInconnues(ConfigMenus menus, Evenements evenements, Catalogue c, List<String> avert) {
+        for (ConfigMenus.Bouton b : menus.principal.boutons()) {
+            if (b.categorie() != null && c.categorie(b.categorie()) == null) {
+                avert.add("menu.yml (principal.boutons." + b.id() + ") : pas de fichier categories/" + b.categorie() + ".yml");
+            }
+        }
+        for (Evenements.EvenementPrix e : evenements.liste()) {
+            for (String categorie : e.categories()) {
+                if (c.categorie(categorie) == null) {
+                    avert.add("evenements.yml (" + e.id() + ") : pas de fichier categories/" + categorie + ".yml");
+                }
+            }
+            for (String article : e.articles()) {
+                if (c.article(article) == null) {
+                    avert.add("evenements.yml (" + e.id() + ") : article inconnu « " + article + " » (<categorie>:<id de l'article>)");
+                }
+            }
+        }
     }
 
     /** Le fichier ; illisible au démarrage : la copie livrée avec le plugin. */
@@ -112,9 +135,29 @@ public record Fichiers(YamlConfiguration config, Reglages reglages, Textes texte
 
     private static YamlConfiguration charger(SHShop plugin, String nom, String... contenus) throws Erreur {
         try {
-            return FichierConfig.charger(plugin, nom, contenus);
+            YamlConfiguration fichier = FichierConfig.charger(plugin, nom, contenus);
+            sansExemples(fichier, contenus);
+            return fichier;
         } catch (IOException | InvalidConfigurationException e) {
             throw new Erreur(nom, ErreurYaml.resume(e));
+        }
+    }
+
+    /**
+     * Une section de contenu écrite dans le fichier du serveur se lit telle quelle : un exemple du jar qui porte le même nom
+     * n'y complète rien (un bouton dont le staff a retiré la commande ne la garde pas). Un segment « * » vaut toute clé.
+     */
+    static void sansExemples(YamlConfiguration fichier, String... contenus) {
+        Configuration jar = fichier.getDefaults();
+        if (jar == null) {
+            return;
+        }
+        for (String chemin : jar.getKeys(true)) {
+            for (String c : contenus) {
+                if (chemin.matches(c.replace(".", "\\.").replace("*", "[^.]+")) && fichier.isSet(chemin)) {
+                    jar.set(chemin, null);
+                }
+            }
         }
     }
 

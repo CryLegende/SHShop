@@ -123,4 +123,43 @@ class EvenementsTest {
         assertEquals("15 %", Evenements.EvenementPrix.pourcentSansSigne(b.achat()));
         assertEquals(1, av.size(), av.toString());
     }
+
+    @Test
+    void unPlafondMalEcritNeDisparaitPasEnSilence() throws Exception {
+        List<String> av = new ArrayList<>();
+        Evenements ev = lire("""
+                evenements:
+                  guillemets:
+                    vente: "40"
+                    plafond: "50 000"
+                  faute:
+                    vente: 40
+                    plafon: 50000
+                """, av);
+        Evenements.EvenementPrix g = ev.evenement("guillemets");
+        assertEquals(50_000, g.plafond(), 1e-9);
+        assertEquals(1.4, g.vente(), 1e-9);
+        assertEquals(3, av.size(), av.toString());
+        assertTrue(av.stream().anyMatch(x -> x.contains("faute") && x.contains("« plafon »")), av.toString());
+    }
+
+    @Test
+    void uneDateIllisibleNeLancePasUnEvenementSansFin() throws Exception {
+        List<String> av = new ArrayList<>();
+        Evenements ev = lire("""
+                evenements:
+                  noel:
+                    vente: 40
+                    debut: '2026-12-24 18:00'
+                    fin: '26/12/2026'
+                  a-l-envers:
+                    debut: '2026-12-24 18:00'
+                    fin: '2026-12-23 18:00'
+                """, av);
+        assertEquals(2, av.size(), av.toString());
+        assertFalse(Evenements.actif(ev.evenement("noel"), Map.of(), ms("2026-12-25 12:00")));
+        assertFalse(Evenements.actif(ev.evenement("noel"), Map.of(), ms("2027-06-01 12:00")));
+        assertTrue(Evenements.actif(ev.evenement("noel"), Map.of("noel", new Evenements.Forcage(true, 0)), ms("2026-12-25 12:00")));
+        assertFalse(Evenements.actif(ev.evenement("a-l-envers"), Map.of(), ms("2026-12-24 19:00")));
+    }
 }

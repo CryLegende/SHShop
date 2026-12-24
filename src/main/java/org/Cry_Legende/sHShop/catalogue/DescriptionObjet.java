@@ -4,6 +4,7 @@ import com.destroystokyo.paper.profile.PlayerProfile;
 import com.destroystokyo.paper.profile.ProfileProperty;
 import net.kyori.adventure.text.Component;
 import org.Cry_Legende.socle.NomsJeu;
+import org.Cry_Legende.sHShop.Cles;
 import org.Cry_Legende.sHShop.Textes;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -32,6 +33,9 @@ import java.util.logging.Logger;
  * cacher-infobulles. Rien n'est créé à la lecture : l'objet est construit au moment de l'afficher ou de le donner.
  */
 public final class DescriptionObjet {
+
+    private static final List<String> CLES = List.of("materiau", "quantite", "nom", "lore", "enchantements", "brillant", "modele",
+            "donnees-modele", "texture", "cacher-infobulles");
 
     /** Matériau, ou null : celui de l'article (bouton des piles). */
     public final Material materiau;
@@ -89,8 +93,11 @@ public final class DescriptionObjet {
         return m == null ? null : simple(m);
     }
 
-    private static DescriptionObjet lireSection(ConfigurationSection s, String ou, Predicate<Material> valide, boolean materiauVide,
+    private static DescriptionObjet lireSection(ConfigurationSection lue, String ou, Predicate<Material> valide, boolean materiauVide,
                                                 Consumer<String> avertir) {
+        // objet absent du fichier du serveur : celui du jar en entier
+        ConfigurationSection s = lue.getKeys(false).isEmpty() && lue.getDefaultSection() != null ? lue.getDefaultSection() : lue;
+        Cles.verifier(s, CLES, ou, avertir);
         String nomMat = s.getString("materiau", "");
         Material m = null;
         if (!nomMat.isBlank()) {

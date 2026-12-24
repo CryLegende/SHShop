@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHShop.prix;
 
+import org.Cry_Legende.sHShop.Cles;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.permissions.Permissible;
 
@@ -36,12 +37,18 @@ public final class Modificateurs {
                 avertir.accept("config.yml (modificateurs) : entrée sans permission ignorée " + m);
                 continue;
             }
-            out.add(new Noeud(perm.strip(), multiplicateur(m.get("achat")), multiplicateur(m.get("vente"))));
+            String ou = "config.yml (modificateurs, " + perm.strip() + ")";
+            Cles.verifier(m.keySet(), List.of("permission", "achat", "vente"), ou, avertir);
+            out.add(new Noeud(perm.strip(), multiplicateur(m.get("achat"), ou + " achat", avertir),
+                    multiplicateur(m.get("vente"), ou + " vente", avertir)));
         }
         return new Modificateurs(out);
     }
 
-    private static double multiplicateur(Object pourcent) {
+    private static double multiplicateur(Object pourcent, String ou, Consumer<String> avertir) {
+        if (pourcent != null && !(pourcent instanceof Number)) {
+            avertir.accept(ou + " : nombre attendu, « " + pourcent + " » ignoré (5 = 5 % de plus, -5 = 5 % de moins)");
+        }
         double p = pourcent instanceof Number n ? n.doubleValue() : 0;
         return Math.max(0, 1 + p / 100.0);
     }

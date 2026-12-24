@@ -117,7 +117,8 @@ public final class Reglages {
         }
         this.modesInterdits = Set.copyOf(modes);
         this.mondesInterdits = Set.copyOf(c.getStringList("restrictions.mondes-interdits"));
-        this.comparaison = Article.Comparaison.lire(c.getString("comparaison"), Article.Comparaison.COMPLET);
+        this.comparaison = Article.Comparaison.lire(c.getString("comparaison"), Article.Comparaison.COMPLET, "config.yml (comparaison)",
+                log::warning);
         this.intervalleClicMs = Math.max(0, c.getLong("clics.intervalle-ms", 150));
 
         this.precisMaximum = Math.max(1, c.getInt("achat.quantite-precise-maximum", 2304));

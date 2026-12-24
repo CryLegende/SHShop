@@ -9,11 +9,13 @@ import org.Cry_Legende.sHShop.menus.ConfigMenusAcces;
 import org.Cry_Legende.sHShop.prix.Bareme;
 import org.Cry_Legende.sHShop.prix.Evenements;
 import org.Cry_Legende.sHShop.prix.Modificateurs;
+import org.Cry_Legende.socle.FusionYaml;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
+import java.nio.file.Files;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -188,6 +190,95 @@ class FormatsTest {
         assertTrue(av.stream().anyMatch(x -> x.contains("ne se vendra jamais")), av.toString());
         assertEquals(1.5, r.catalogue().article("a:dirt").vente);
         assertFalse(r.catalogue().article("a:sand").vendable());
+    }
+
+    @Test
+    void fautesDeFrappeDites() {
+        ChargeurCatalogue.Resultat r = lire("a.yml", """
+                titres: '&8Blocs'
+                articles:
+                  stone:
+                    objet:
+                      materiau: STONE
+                      non: '&eCaillou'
+                    case: 0
+                    vent: 5
+                    achat: 10
+                    comparer: materiaux
+                """);
+        List<String> av = r.avertissements();
+        for (String faute : List.of("« titres »", "« non »", "« vent »", "« materiaux »")) {
+            assertTrue(av.stream().anyMatch(x -> x.contains(faute)), faute + " : " + av);
+        }
+        assertEquals(4, av.size(), av.toString());
+        assertEquals(Article.Comparaison.COMPLET, r.catalogue().article("a:stone").comparer);
+    }
+
+    /** Un bouton que le staff a changé garde ce qu'il a écrit, même s'il porte le nom d'un bouton livré. */
+    @Test
+    void unBoutonDuServeurNeReprendRienDuJar() throws Exception {
+        String jar = Files.readString(new File(RESSOURCES, "menu.yml").toPath());
+        String ecrit = """
+                principal:
+                  boutons:
+                    evenement:
+                      case: 20
+                      objet: NETHER_STAR
+                    rachat:
+                      case: 36
+                      objet:
+                        materiau: CLOCK
+                      action: rachete
+                boutons-communs:
+                  retour:
+                    case: 49
+                    objet:
+                      materiau: PAPER
+                      brillant: true
+                piles:
+                  bouton-impossible: BARRIER
+                """;
+        // comme au chargement : options nouvelles ajoutées au fichier, valeurs du jar par défaut
+        List<String> contenus = List.of(ConfigMenus.CONTENUS);
+        FusionYaml.Resultat complet = FusionYaml.completer(ecrit, jar, contenus);
+        assertNull(complet.erreur);
+        assertTrue(FusionYaml.verifier(complet.texte, jar, contenus).isEmpty(), "aucune fausse alerte");
+        YamlConfiguration serveur = new YamlConfiguration();
+        serveur.loadFromString(complet.texte);
+        serveur.setDefaults(YamlConfiguration.loadConfiguration(new File(RESSOURCES, "menu.yml")));
+        Fichiers.sansExemples(serveur, ConfigMenus.CONTENUS);
+        List<String> avert = new ArrayList<>();
+        ConfigMenus m = ConfigMenus.lire(serveur, x -> true, avert::add);
+        assertEquals(2, m.principal.boutons().size());
+        ConfigMenus.Bouton evenement = m.principal.boutons().getFirst();
+        assertEquals(20, evenement.premiere());
+        assertFalse(evenement.siEvenement());
+        ConfigMenus.Bouton rachat = m.principal.boutons().get(1);
+        assertTrue(rachat.commandes().isEmpty());
+        assertTrue(rachat.objet().lore.isEmpty());
+        assertEquals(1, avert.size(), avert.toString());
+        assertTrue(avert.getFirst().contains("« rachete »"));
+        assertTrue(m.retour.objet().lore.isEmpty(), "une description retirée par le staff ne revient pas");
+        assertEquals(Boolean.TRUE, m.retour.objet().brillant);
+        assertEquals(Material.BARRIER, m.piles.impossible().materiau);
+        assertEquals("&aAcheter {n} stacks", m.piles.bouton().nom, "un objet absent du fichier prend celui du jar");
+        assertEquals(ConfigMenus.BOUTONS_QUANTITE.size(), m.quantite.boutons().size());
+    }
+
+    @Test
+    void ciblesAbsentesDites() throws Exception {
+        Catalogue c = lire("blocs.yml", "articles:\n  stone:\n    objet: STONE\n    case: 0\n    vente: 1\n").catalogue();
+        List<String> avert = new ArrayList<>();
+        ConfigMenus m = ConfigMenus.lire(YamlConfiguration.loadConfiguration(new File(RESSOURCES, "menu.yml")), x -> true, avert::add);
+        YamlConfiguration e = new YamlConfiguration();
+        e.loadFromString("evenements:\n  x:\n    cibles:\n      categories:\n        - bloc\n      articles:\n        - blocs:stone\n        - blocs:ston\n");
+        Evenements ev = Evenements.lire(e, ZoneId.of("Europe/Paris"), t -> Set.of(), avert::add);
+        assertTrue(avert.isEmpty(), avert.toString());
+        Fichiers.ciblesInconnues(m, ev, c, avert);
+        assertEquals(3, avert.size(), avert.toString());
+        assertTrue(avert.get(0).contains("agriculture"), avert.toString());
+        assertTrue(avert.get(1).contains("categories/bloc.yml"), avert.toString());
+        assertTrue(avert.get(2).contains("blocs:ston"), avert.toString());
     }
 
     @Test

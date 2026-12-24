@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHShop.catalogue;
 
+import org.Cry_Legende.sHShop.Cles;
 import org.Cry_Legende.sHShop.ErreurYaml;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
@@ -31,6 +32,9 @@ public final class ChargeurCatalogue {
     /** Le catalogue lu, les fichiers illisibles (« fichier : erreur ») et les avertissements. */
     public record Resultat(Catalogue catalogue, List<String> erreurs, List<String> avertissements) {
     }
+
+    private static final List<String> CLES = List.of("titre", "lignes", "permission", "remplissage", "boutons", "decors", "articles");
+    private static final List<String> CLES_ARTICLE = List.of("objet", "page", "case", "achat", "vente", "comparer", "permission", "marche");
 
     private ChargeurCatalogue() {
     }
@@ -82,10 +86,15 @@ public final class ChargeurCatalogue {
     private static Categorie categorie(String id, ConfigurationSection y, Article.Comparaison defaut, Predicate<Material> valide,
                                        int[] index, List<String> avert) {
         String fichier = "categories/" + id + ".yml";
+        Cles.verifier(y, CLES, fichier, avert::add);
         int lignes = Math.clamp(y.getInt("lignes", 6), 1, 6);
         int taille = lignes * 9;
         String permission = y.getString("permission", "");
         DescriptionObjet remplissage = DescriptionObjet.lire(y, "remplissage", fichier + " (remplissage)", valide, false, avert::add);
+        ConfigurationSection b = y.getConfigurationSection("boutons");
+        if (b != null) {
+            Cles.verifier(b, List.of("precedent", "retour", "suivant"), fichier + " (boutons)", avert::add);
+        }
         int precedent = caseBouton(y, "boutons.precedent", taille, fichier, avert);
         int retour = caseBouton(y, "boutons.retour", taille, fichier, avert);
         int suivant = caseBouton(y, "boutons.suivant", taille, fichier, avert);
@@ -100,6 +109,7 @@ public final class ChargeurCatalogue {
                     avert.add(ou + " : section attendue");
                     continue;
                 }
+                Cles.verifier(s, List.of("case", "objet", "pages"), ou, avert::add);
                 int c = s.getInt("case", -1);
                 if (c < 0 || c >= taille) {
                     avert.add(ou + " : case " + c + " hors du menu (0 à " + (taille - 1) + ")");
@@ -126,6 +136,7 @@ public final class ChargeurCatalogue {
                     avert.add(ou + " : section attendue");
                     continue;
                 }
+                Cles.verifier(s, CLES_ARTICLE, ou, avert::add);
                 DescriptionObjet objet = DescriptionObjet.lire(s, "objet", ou, valide, false, avert::add);
                 if (objet == null) {
                     if (!s.contains("objet")) {
@@ -133,7 +144,7 @@ public final class ChargeurCatalogue {
                     }
                     continue;
                 }
-                int page = Math.max(1, s.getInt("page", 1));
+                int page = Math.max(1, (int) Cles.nombre(s, "page", 1, ou, avert::add));
                 int c = s.getInt("case", -1);
                 if (c < 0 || c >= taille) {
                     avert.add(ou + " : case " + c + " hors du menu (0 à " + (taille - 1) + ")");
@@ -143,13 +154,13 @@ public final class ChargeurCatalogue {
                     avert.add(ou + " : la case " + c + " de la page " + page + " est déjà prise, article ignoré");
                     continue;
                 }
-                double achat = prix(s, "achat", ou, avert);
-                double vente = prix(s, "vente", ou, avert);
+                double achat = Cles.nombre(s, "achat", -1, ou, avert::add);
+                double vente = Cles.nombre(s, "vente", -1, ou, avert::add);
                 if (achat <= 0 && vente <= 0) {
                     avert.add(ou + " : ni achat ni vente, l'article est seulement affiché");
                 }
                 articles.add(new Article(id, artId, index[0]++, objet, page, c, achat, vente,
-                        Article.Comparaison.lire(s.getString("comparer"), defaut), s.getString("permission", ""),
+                        Article.Comparaison.lire(s.getString("comparer"), defaut, ou, avert::add), s.getString("permission", ""),
                         s.getBoolean("marche", true), permission));
             }
         }
@@ -163,26 +174,6 @@ public final class ChargeurCatalogue {
         }
         String titre = y.getString("titre", "&8&lShop &8| " + id);
         return new Categorie(id, titre, lignes, permission, remplissage, precedent, retour, suivant, decors, articles);
-    }
-
-    /** Prix d'un article : nombre, ou texte lisible (« 1,5 ») avec un avertissement ; absent ou illisible : -1. */
-    private static double prix(ConfigurationSection s, String cle, String ou, List<String> avert) {
-        if (!s.contains(cle)) {
-            return -1;
-        }
-        Object v = s.get(cle);
-        if (v instanceof Number n) {
-            return n.doubleValue();
-        }
-        String t = String.valueOf(v).strip().replace(" ", "").replace(',', '.');
-        try {
-            double d = Double.parseDouble(t);
-            avert.add(ou + " : " + cle + " écrit en texte (« " + v + " »), lu " + d + " ; l'écrire sans guillemets");
-            return d;
-        } catch (NumberFormatException e) {
-            avert.add(ou + " : " + cle + " illisible (« " + v + " »), ignoré");
-            return -1;
-        }
     }
 
     /** Un même objet vendu par deux articles de même comparaison : le second ne se vendrait jamais. */
