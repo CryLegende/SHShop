@@ -15,6 +15,7 @@ import java.util.logging.Logger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Les fichiers de donnees/ : rien ne s'y perd. */
@@ -41,6 +42,33 @@ class DonneesTest {
         CompteurVentes relu = new CompteurVentes(dossier.toFile(), LOG);
         relu.charger();
         assertEquals(3, relu.ventes(joueur));
+    }
+
+    @Test
+    void uneVenteDeclareeSAnnuleUneFois() {
+        Declarees d = new Declarees();
+        Declarees.Vente a = new Declarees.Vente(100, 40, "recoltes@1", 1_000);
+        Declarees.Vente b = new Declarees.Vente(60, 0, null, 2_000);
+        d.noter("x", a);
+        d.noter("x", b);
+        assertEquals(b, d.reprendre("x", 3_000), "la plus récente d'abord");
+        assertEquals(a, d.reprendre("x", 3_000));
+        assertNull(d.reprendre("x", 3_000));
+        assertEquals(0, d.nombre());
+    }
+
+    @Test
+    void lesVentesDeclareesSOublientApresDixMinutes() {
+        Declarees d = new Declarees();
+        d.noter("vieille", new Declarees.Vente(1, 0, null, 0));
+        d.noter("melangee", new Declarees.Vente(1, 0, null, 0));
+        d.noter("melangee", new Declarees.Vente(2, 0, null, 500_000));
+        assertNull(d.reprendre("vieille", 600_001));
+        d.noter("vieille", new Declarees.Vente(1, 0, null, 0));
+        d.oublier(600_001);
+        assertEquals(1, d.nombre());
+        assertEquals(2, d.reprendre("melangee", 600_001).brut());
+        assertNull(d.reprendre("melangee", 600_001));
     }
 
     @Test

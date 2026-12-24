@@ -3,6 +3,7 @@ package org.Cry_Legende.sHShop;
 import org.Cry_Legende.sHShop.api.SHShopAPI;
 import org.Cry_Legende.sHShop.boutique.Bonus;
 import org.Cry_Legende.sHShop.catalogue.Article;
+import org.Cry_Legende.sHShop.donnees.Declarees;
 import org.Cry_Legende.sHShop.donnees.Journal;
 import org.Cry_Legende.sHShop.donnees.TotauxJour;
 import org.Cry_Legende.sHShop.prix.Bareme;
@@ -91,43 +92,16 @@ final class ApiShop implements SHShopAPI {
         return a != null ? a.cle : "?:" + objet.getType().name().toLowerCase(Locale.ROOT);
     }
 
-    /** Une vente déclarée : brut compté après bonus, bonus pris sur le plafond (et sa période), pour l'annuler à l'identique. */
-    private record Declaree(double brut, double prime, String periode, long quand) {
-    }
+    private final Declarees declarees = new Declarees();
 
-    // ventes déclarées des 10 dernières minutes, par joueur, objet, quantité, montant et canal : annulerVente défait
-    // exactement ce que declarerVente a fait (brut et plafond)
-    private final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.ConcurrentLinkedDeque<Declaree>> declarees =
-            new java.util.concurrent.ConcurrentHashMap<>();
-    private static final long GARDE_DECLAREES = 600_000L;
-
+    /** La clé d'une vente déclarée : annulerVente la retrouve avec les mêmes valeurs que declarerVente. */
     private static String cleDeclaree(UUID uuid, ItemStack objet, int quantite, double montantBrut, String canal) {
         return uuid + "|" + objet.getType() + "|" + quantite + "|" + Math.round(montantBrut * 100) + "|" + canal;
     }
 
-    private void noterDeclaree(String cle, Declaree d) {
-        long maintenant = d.quand();
-        if (declarees.size() > 2000) {
-            declarees.values().forEach(q -> q.removeIf(x -> maintenant - x.quand() > GARDE_DECLAREES));
-            declarees.values().removeIf(java.util.Collection::isEmpty);
-        }
-        declarees.computeIfAbsent(cle, k -> new java.util.concurrent.ConcurrentLinkedDeque<>()).addLast(d);
-    }
-
-    private Declaree reprendreDeclaree(String cle) {
-        java.util.concurrent.ConcurrentLinkedDeque<Declaree> q = declarees.get(cle);
-        if (q == null) {
-            return null;
-        }
-        long maintenant = System.currentTimeMillis();
-        Declaree d;
-        while ((d = q.pollLast()) != null) {
-            if (maintenant - d.quand() <= GARDE_DECLAREES) {
-                return d;
-            }
-        }
-        declarees.remove(cle, q);
-        return null;
+    /** Oublie les ventes déclarées trop anciennes pour être annulées (tâche régulière). */
+    void menage() {
+        declarees.oublier(System.currentTimeMillis());
     }
 
     /** L'article d'un objet vendu par un autre plugin : celui du joueur s'il est là (comme ses prix), sinon sans droits. */
@@ -167,8 +141,8 @@ final class ApiShop implements SHShopAPI {
             // le barème garde une part de la vente : le bonus n'est pris sur le plafond que pour ce que le joueur touche
             double prime = aj == null ? 0 : plugin.bonus().apresBareme(uuid, java.util.List.of(aj), brut > 0 ? app.net() / brut : 1);
             pris = prime;
-            noterDeclaree(cleDeclaree(uuid, objet, quantite, montantBrut, c),
-                    new Declaree(brut, prime, aj == null ? null : aj.periode(), System.currentTimeMillis()));
+            declarees.noter(cleDeclaree(uuid, objet, quantite, montantBrut, c),
+                    new Declarees.Vente(brut, prime, aj == null ? null : aj.periode(), System.currentTimeMillis()));
             String cle = article != null ? article.cle : cle(objet);
             String nom = NomsJoueurs.nom(joueur);
             plugin.journal().noter(new Journal.Mouvement(System.currentTimeMillis(), plugin.totaux().aujourdhui(), uuid, nom,
@@ -218,7 +192,8 @@ final class ApiShop implements SHShopAPI {
         EtatPrix etat = plugin.prix().etat();
         Article article = article(etat, objet, enLigne);
         // défait exactement la déclaration : son brut compté (bonus retiré ou limité) et le plafond qu'elle a pris
-        Declaree d = reprendreDeclaree(cleDeclaree(uuid, objet, quantite, Math.max(0, montantBrut), canalVente));
+        Declarees.Vente d = declarees.reprendre(cleDeclaree(uuid, objet, quantite, Math.max(0, montantBrut), canalVente),
+                System.currentTimeMillis());
         if (d != null) {
             brut = d.brut();
             if (d.prime() > 0) {

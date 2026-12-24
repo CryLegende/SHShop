@@ -164,6 +164,7 @@ public final class SHShop extends JavaPlugin implements Listener {
             rachats.purger();
             rachats.sauvegarder();
             primes.sauvegarder();
+            api.menage();
         }, 600L, 600L);
 
         actions = new Actions(this);
