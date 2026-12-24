@@ -412,7 +412,11 @@ final class MenuDepot extends MenuShop {
         if (e.getKeepInventory()) {
             rendre(sortis);
         } else {
-            e.getDrops().addAll(sortis);
+            // posés au sol ici : un objet ajouté à la liste de l'événement est lâché comme un jet du joueur, et là où jeter est
+            // interdit (village de fête, île d'un autre) il disparaîtrait avec son inventaire
+            for (ItemStack o : sortis) {
+                joueur.getWorld().dropItemNaturally(joueur.getLocation(), o);
+            }
         }
     }
 
