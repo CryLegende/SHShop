@@ -11,6 +11,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.server.ServiceRegisterEvent;
 import org.bukkit.event.server.ServiceUnregisterEvent;
+import org.bukkit.inventory.DoubleChestInventory;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.RegisteredServiceProvider;
@@ -99,9 +100,42 @@ final class Conteneurs implements Listener {
     }
 
     /**
-     * Coffre, coffre piégé, tonneau, boîte de Shulker posés : l'inventaire du bloc (un grand coffre en entier). Les piles
-     * vendues sont retirées case par case pendant la lecture, sur le fil du bloc. Un conteneur qu'un autre joueur regarde
-     * ne se vend pas : ses clics dans la fenêtre ne passent pas par ce fil.
+     * Un joueur a ce conteneur ouvert. Un grand coffre est assemblé à neuf à chaque lecture et ne connaît pas ses
+     * spectateurs : ce sont ses deux moitiés qui savent qui les regarde.
+     */
+    static boolean regarde(Inventory inv) {
+        return inv instanceof DoubleChestInventory grand
+                ? !grand.getLeftSide().getViewers().isEmpty() || !grand.getRightSide().getViewers().isEmpty()
+                : !inv.getViewers().isEmpty();
+    }
+
+    /**
+     * Les piles que {@code vendable} accepte, retirées ensuite si {@code retirer}. Une pile retirée est rendue telle quelle :
+     * la vente la reconnaît.
+     */
+    static List<ItemStack> choisir(Inventory inv, Predicate<ItemStack> vendable, boolean retirer) {
+        List<ItemStack> piles = new ArrayList<>();
+        List<Integer> cases = new ArrayList<>();
+        ItemStack[] contenu = inv.getContents();
+        for (int i = 0; i < contenu.length; i++) {
+            ItemStack it = contenu[i];
+            if (it != null && !it.isEmpty() && vendable.test(it)) {
+                piles.add(it);
+                cases.add(i);
+            }
+        }
+        if (retirer) {
+            for (int c : cases) {
+                inv.setItem(c, null);
+            }
+        }
+        return piles;
+    }
+
+    /**
+     * Coffre, coffre piégé, tonneau, boîte de Shulker posés : l'inventaire du bloc (un grand coffre en entier). Toutes les
+     * piles sont choisies avant que la première case se vide, sur le fil du bloc : une erreur pendant le tri ne perd rien.
+     * Un conteneur qu'un autre joueur regarde ne se vend pas : il ne se vide pas sous ses yeux.
      */
     private static final class Ordinaire implements ConteneurVente {
 
@@ -119,7 +153,7 @@ final class Conteneurs implements Listener {
         @Override
         public boolean peutVendre(Player joueur, Block bloc) {
             Inventory inv = inventaire(bloc);
-            if (inv != null && !inv.getViewers().isEmpty()) {
+            if (inv != null && regarde(inv)) {
                 ouvert.accept(joueur);
                 return false;
             }
@@ -137,22 +171,7 @@ final class Conteneurs implements Listener {
             if (inv == null) {
                 return List.of();
             }
-            List<ItemStack> out = new ArrayList<>();
-            ItemStack[] contenu = inv.getContents();
-            for (int i = 0; i < contenu.length; i++) {
-                ItemStack it = contenu[i];
-                if (it == null || it.isEmpty() || !vendable.test(it)) {
-                    continue;
-                }
-                if (retirer) {
-                    // la pile retirée n'est plus dans l'inventaire : elle est rendue telle quelle (la vente la reconnaît)
-                    out.add(it);
-                    inv.setItem(i, null);
-                } else {
-                    out.add(it);
-                }
-            }
-            return out;
+            return choisir(inv, vendable, retirer);
         }
 
         @Override

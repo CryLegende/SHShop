@@ -236,9 +236,10 @@ public final class Menus implements Listener {
 
     /**
      * Mort avec le menu de dépôt ouvert : la liste des objets lâchés est faite avant que le menu se ferme. Les objets déposés
-     * rejoignent donc tout de suite les objets lâchés, ou l'inventaire quand il est gardé : jamais perdus.
+     * rejoignent donc les objets lâchés, ou l'inventaire quand il est gardé : jamais perdus. Après les autres plugins : une
+     * mort annulée laisse le menu ouvert, et un plugin qui garde l'inventaire vide la liste des objets lâchés avant nous.
      */
-    @EventHandler(priority = EventPriority.LOWEST)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void mort(PlayerDeathEvent e) {
         if (menu(e.getPlayer().getOpenInventory()) instanceof MenuDepot d) {
             d.mort(e);
