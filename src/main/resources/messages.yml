@@ -67,6 +67,8 @@ vente:
   bareme: "{prefixe}Au-delà de &e{seuil} SHCoins &7vendus par jour, vos ventes rapportent &e{taux} %&7."
   # {sous-commandes} que le joueur peut utiliser
   usage: "{prefixe}Utilisation : &e/vendre [{sous-commandes}]&7."
+  # Un mot inconnu (« /sell pierre ») tapé par un joueur qui n'a pas /vendre main
+  usage-objet: "{prefixe}Un seul objet à vendre ? Déposez-le dans &e[/sell]&7.\n&8 • &e[/sell all] &7vend tout votre inventaire\n&8 • &e[/rachat] &7reprend vos dernières ventes"
 
 depot:
   # {quantite} {montant}
