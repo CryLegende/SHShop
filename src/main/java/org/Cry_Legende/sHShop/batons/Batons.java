@@ -11,6 +11,7 @@ import org.Cry_Legende.sHShop.boutique.Economie;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
+import org.bukkit.block.Crafter;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
@@ -18,6 +19,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.CrafterCraftEvent;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
@@ -456,14 +458,15 @@ public final class Batons implements Listener {
             return;
         }
         boolean tous = e.getClick() == ClickType.DOUBLE_CLICK;
-        if (!tous && (e.getClick() != ClickType.LEFT && e.getClick() != ClickType.RIGHT || !(e.getClickedInventory() instanceof PlayerInventory))) {
+        // le sien : le staff peut avoir ouvert celui d'un autre (/invsee)
+        PlayerInventory inv = p.getInventory();
+        if (!tous && (e.getClick() != ClickType.LEFT && e.getClick() != ClickType.RIGHT || !inv.equals(e.getClickedInventory()))) {
             return;
         }
         ObjetsBatons.Lu lu = o.lire(souris);
         if (lu == null) {
             return;
         }
-        PlayerInventory inv = p.getInventory();
         List<ItemStack> ensemble = new ArrayList<>();
         List<Integer> cases = new ArrayList<>();
         if (tous) {
@@ -522,6 +525,21 @@ public final class Batons implements Listener {
         for (ItemStack it : e.getInventory().getMatrix()) {
             if (it != null && o.config().materiaux.contains(it.getType()) && o.lire(it) != null) {
                 e.getInventory().setResult(null);
+                return;
+            }
+        }
+    }
+
+    /** Un fabricateur répare comme une grille. */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void fabricateur(CrafterCraftEvent e) {
+        ObjetsBatons o = objets;
+        if (!o.config().materiaux.contains(e.getResult().getType()) || !(e.getBlock().getState(false) instanceof Crafter c)) {
+            return;
+        }
+        for (ItemStack it : c.getInventory().getContents()) {
+            if (it != null && o.lire(it) != null) {
+                e.setCancelled(true);
                 return;
             }
         }
