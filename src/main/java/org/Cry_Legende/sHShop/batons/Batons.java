@@ -7,6 +7,7 @@ import org.Cry_Legende.sHShop.SHShop;
 import org.Cry_Legende.sHShop.Son;
 import org.Cry_Legende.sHShop.Textes;
 import org.Cry_Legende.sHShop.api.SHShopAPI;
+import org.Cry_Legende.sHShop.api.SHShopBatonEvent;
 import org.Cry_Legende.sHShop.boutique.Economie;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -77,8 +78,6 @@ public final class Batons implements Listener {
     private volatile ObjetsBatons objets;
     private volatile Son sonReunion;
     private ConversionObjets conversion;
-    /** Les bâtons en 3D, null sans SH3DItems. */
-    private final LienObjets3D lien;
 
     public Batons(SHShop plugin, ConfigBatons config) {
         this.plugin = plugin;
@@ -92,7 +91,6 @@ public final class Batons implements Listener {
         pm.registerEvents(conteneurs, plugin);
         pm.registerEvents(protections, plugin);
         convertir();
-        this.lien = LienObjets3D.brancher(plugin, this);
     }
 
     /** Nouveau batons.yml (rechargement) : les bâtons en circulation suivent au prochain passage de la conversion. */
@@ -101,9 +99,6 @@ public final class Batons implements Listener {
         this.sonReunion = config.sonReunion(plugin.getLogger());
         protections.oublier();
         convertir();
-        if (lien != null) {
-            lien.regler();
-        }
     }
 
     public void arreter() {
@@ -245,22 +240,21 @@ public final class Batons implements Listener {
         confirmations.put(p.getUniqueId(), new Confirmation(bloc.getWorld().getUID(), bloc.getX(), bloc.getY(), bloc.getZ(), jusqua));
         t().envoyer(p, "batons.confirmation", "montant", Montants.nombre(total),
                 "multiplicateur", ObjetsBatons.multiplicateur(b.multiplicateur()));
-        if (lien != null && main == EquipmentSlot.HAND) {
-            try {
-                lien.prix(p);
-            } catch (RuntimeException | LinkageError ex) {
-                plugin.getLogger().log(Level.WARNING, "Bâton en 3D de " + p.getName() + " en erreur", ex);
-            }
-        }
+        annoncer(p, SHShopBatonEvent.Moment.PRIX, main, b, lu.utilisations());
     }
 
-    /** Le bâton de la main principale montre la vente ; vrai s'il montre aussi sa casse. */
-    private boolean montrerVente(Player p, EquipmentSlot main, boolean derniere) {
+    /** Dit aux autres plugins ce que fait ce bâton. Rend vrai si l'un d'eux montre lui-même sa casse. */
+    private boolean annoncer(Player p, SHShopBatonEvent.Moment moment, EquipmentSlot main, Baton b, int restantes) {
+        if (!SHShopBatonEvent.ecoute()) {
+            return false;
+        }
         try {
-            return lien != null && main == EquipmentSlot.HAND && lien.vente(p, derniere);
+            SHShopBatonEvent e = new SHShopBatonEvent(p, moment, main, b.id(), b.multiplicateur(), restantes);
+            Bukkit.getPluginManager().callEvent(e);
+            return e.casseMontree();
         } catch (RuntimeException | LinkageError ex) {
-            // un dessin n'empêche pas le bâton de s'user
-            plugin.getLogger().log(Level.WARNING, "Bâton en 3D de " + p.getName() + " en erreur", ex);
+            // ce qu'un autre plugin en fait n'empêche pas le bâton de s'user
+            plugin.getLogger().log(Level.WARNING, "Annonce d'un clic de bâton de " + p.getName() + " en erreur", ex);
             return false;
         }
     }
@@ -397,11 +391,11 @@ public final class Batons implements Listener {
             return b.utilisations();
         }
         if (p.getGameMode() == GameMode.CREATIVE) {
-            montrerVente(p, main, false);
+            annoncer(p, SHShopBatonEvent.Moment.VENTE, main, lu.baton(), lu.utilisations());
             return lu.utilisations();
         }
         int reste = lu.utilisations() - 1;
-        boolean casseMontree = montrerVente(p, main, reste <= 0);
+        boolean casseMontree = annoncer(p, SHShopBatonEvent.Moment.VENTE, main, lu.baton(), Math.max(0, reste));
         ItemStack autres = enMain.getAmount() > 1 ? enMain.asQuantity(enMain.getAmount() - 1) : null;
         if (reste <= 0) {
             inv.setItem(main, null);

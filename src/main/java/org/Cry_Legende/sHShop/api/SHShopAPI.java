@@ -1,8 +1,11 @@
 package org.Cry_Legende.sHShop.api;
 
+import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Set;
 
 /**
  * API de la boutique. Disponible par le ServicesManager de Bukkit ({@code Bukkit.getServicesManager().load(SHShopAPI.class)})
@@ -44,4 +47,17 @@ public interface SHShopAPI {
      * circulation : un clic droit avec lui sur un conteneur le vend. Sûr depuis tout fil.
      */
     boolean estUnBaton(@Nullable ItemStack objet);
+
+    /** Un bâton de vente lu dans un objet : son id, son multiplicateur, ce qui lui reste d'utilisations et ce qu'il en avait au plus haut. */
+    record BatonLu(String id, double multiplicateur, int utilisations, int maximum) {
+    }
+
+    /**
+     * Le bâton de vente que porte cet objet, null si ce n'en est pas un ou s'il est d'un format plus ancien (il devient le bâton actuel dès
+     * qu'il sert). Assez court pour être demandé à chaque instant. Sûr depuis tout fil.
+     */
+    @Nullable BatonLu lireBaton(@Nullable ItemStack objet);
+
+    /** Les objets du jeu dont sont faits les bâtons de vente : tout autre objet n'en est pas un. Change au rechargement de la boutique. */
+    Set<Material> materiauxDesBatons();
 }

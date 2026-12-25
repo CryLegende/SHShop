@@ -41,8 +41,6 @@ public final class ConfigBatons {
     public final Set<String> mondesInterdits;
     public final String journalFichier;
     public final int journalObjets;
-    /** Comment SH3DItems les montre. */
-    final Affichage3D affichage;
     /** Matériaux lus pour reconnaître un bâton : ceux des bâtons et ceux de anciens-materiaux. */
     public final Set<Material> materiaux;
     private final Map<String, Baton> batons;
@@ -82,7 +80,6 @@ public final class ConfigBatons {
         this.mondesInterdits = Set.copyOf(c.getStringList("mondes-interdits"));
         this.journalFichier = c.getString("journal.fichier", "batons").strip();
         this.journalObjets = Math.clamp(c.getInt("journal.objets-max", 6), 1, 50);
-        this.affichage = Affichage3D.lire(c);
 
         Map<String, Baton> lus = new LinkedHashMap<>();
         Set<Material> mats = EnumSet.noneOf(Material.class);

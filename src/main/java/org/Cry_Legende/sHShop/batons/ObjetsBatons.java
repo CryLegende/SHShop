@@ -102,7 +102,10 @@ public final class ObjetsBatons {
     }
 
     /** Comme {@link #lire}, sans chercher les formats d'avant : assez court pour être demandé à chaque instant, de n'importe quel fil. */
-    Lu lireActuel(ItemStack objet) {
+    public Lu lireActuel(ItemStack objet) {
+        if (objet == null || !config.materiaux.contains(objet.getType())) {
+            return null;
+        }
         var pdc = objet.getPersistentDataContainer();
         Baton b = config.baton(pdc.get(cleBaton, PersistentDataType.STRING));
         if (b == null) {

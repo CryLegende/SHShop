@@ -9,11 +9,13 @@ import org.Cry_Legende.sHShop.donnees.TotauxJour;
 import org.Cry_Legende.sHShop.prix.Bareme;
 import org.Cry_Legende.sHShop.prix.EtatPrix;
 import org.Cry_Legende.sHShop.prix.MoteurPrix;
+import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.LongAdder;
@@ -176,6 +178,17 @@ final class ApiShop implements SHShopAPI {
     @Override
     public boolean estUnBaton(ItemStack objet) {
         return plugin.batons() != null && plugin.batons().objets().lire(objet) != null;
+    }
+
+    @Override
+    public BatonLu lireBaton(ItemStack objet) {
+        var lu = plugin.batons() == null ? null : plugin.batons().objets().lireActuel(objet);
+        return lu == null ? null : new BatonLu(lu.baton().id(), lu.baton().multiplicateur(), lu.utilisations(), lu.maximum());
+    }
+
+    @Override
+    public Set<Material> materiauxDesBatons() {
+        return plugin.batons() == null ? Set.of() : Set.copyOf(plugin.batons().objets().config().materiaux);
     }
 
     @Override
