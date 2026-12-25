@@ -8,9 +8,11 @@ import org.Cry_Legende.sHShop.boutique.Panier;
 import org.Cry_Legende.sHShop.boutique.Ventes;
 import org.Cry_Legende.sHShop.catalogue.Article;
 import org.Cry_Legende.sHShop.catalogue.Catalogue;
+import org.Cry_Legende.sHShop.catalogue.DescriptionObjet;
 import org.Cry_Legende.sHShop.prix.Bareme;
 import org.Cry_Legende.sHShop.prix.EtatPrix;
 import org.Cry_Legende.sHShop.prix.MoteurPrix;
+import org.Cry_Legende.socle.Voile;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
@@ -70,13 +72,13 @@ final class MenuDepot extends MenuShop {
     protected void remplir() {
         ConfigMenus.Depot d = plugin.fichiers().menus().depot;
         if (d.remplissage() != null) {
-            ItemStack r = objet(d.remplissage(), null, null, 0);
+            ItemStack r = Voile.net(objet(d.remplissage(), null, null, 0));
             for (int i = objets.length; i < inventaire.getSize(); i++) {
                 inventaire.setItem(i, r);
             }
         }
         if (caseAnnuler != caseValider) {
-            inventaire.setItem(caseAnnuler, objet(d.annuler(), null, null, 0));
+            inventaire.setItem(caseAnnuler, Voile.net(objet(d.annuler(), null, null, 0)));
         }
         total();
     }
@@ -108,6 +110,35 @@ final class MenuDepot extends MenuShop {
         return objets[slot] == null ? null : objets[slot].clone();
     }
 
+    /** Ouvert, le menu voile dans l'inventaire du joueur ce qui ne se vend pas. */
+    @Override
+    public void ouvrir() {
+        super.ouvrir();
+        if (plugin.fichiers().menus().depot.voilerInvendable() && joueur.getOpenInventory().getTopInventory().getHolder(false) == this) {
+            plugin.voile().montrer(joueur, this::seVend);
+        }
+    }
+
+    /** Vrai si cet objet rapporterait quelque chose : une copie du dépôt, d'après son vrai objet, ou un objet du joueur. */
+    private boolean seVend(ItemStack objet) {
+        if (marquee(objet)) {
+            Integer slot = objet.getPersistentDataContainer().get(marque, PersistentDataType.INTEGER);
+            return slot != null && depot(slot) && articles[slot] != null;
+        }
+        EtatPrix etat = plugin.prix().etat();
+        return prixUnite(etat, articleVendu(etat, objet)) > 0;
+    }
+
+    /** L'article que cet objet est pour une vente, null s'il ne se vend pas ou si sa vente est protégée. */
+    private Article articleVendu(EtatPrix etat, ItemStack objet) {
+        Article a = etat.catalogue.pourVente(objet, joueur);
+        return a != null && plugin.ventes().protege(a, objet) ? null : a;
+    }
+
+    private double prixUnite(EtatPrix etat, Article a) {
+        return a == null ? -1 : plugin.prix().vente(etat, a, mods, plugin.bonus().possible(joueur.getUniqueId(), etat, a));
+    }
+
     /** Pose ce vrai objet (ou vide la case) ; l'article n'est cherché que si la sorte d'objet change. */
     private void poserObjet(int slot, ItemStack objet) {
         ItemStack avant = objets[slot];
@@ -116,11 +147,9 @@ final class MenuDepot extends MenuShop {
         if (objets[slot] == null) {
             articles[slot] = null;
         } else if (avant == null || !avant.isSimilar(objets[slot]) || !etat.contient(articles[slot])) {
-            Article a = etat.catalogue.pourVente(objets[slot], joueur);
-            articles[slot] = a != null && plugin.ventes().protege(a, objets[slot]) ? null : a;
+            articles[slot] = articleVendu(etat, objets[slot]);
         }
-        double unite = articles[slot] == null || objets[slot] == null ? -1 : plugin.prix().vente(etat, articles[slot], mods,
-                plugin.bonus().possible(joueur.getUniqueId(), etat, articles[slot]));
+        double unite = objets[slot] == null ? -1 : prixUnite(etat, articles[slot]);
         if (unite <= 0) {
             // ne rapporte rien (évènement, modificateur) : montré comme invendable
             articles[slot] = null;
@@ -178,8 +207,10 @@ final class MenuDepot extends MenuShop {
                 enPlus.add(Textes.objet(l));
             }
         }
-        inventaire.setItem(caseValider, (rien ? d.validerVide() : d.valider()).construire(x -> texte(x.replace("{total}", t)), null, enPlus,
-                0, plugin.getLogger()));
+        DescriptionObjet bouton = rien ? d.validerVide() : d.valider();
+        // les boutons restent nets même si le joueur a sur lui un objet de leur type qui ne se vend pas
+        inventaire.setItem(caseValider, voiler(bouton, Voile.net(bouton.construire(x -> texte(x.replace("{total}", t)), null, enPlus, 0,
+                plugin.getLogger()))));
     }
 
     /** Dépose autant que possible : piles du même objet d'abord, puis cases vides. Rend ce qui reste, ou null. */

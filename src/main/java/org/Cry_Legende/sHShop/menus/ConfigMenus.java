@@ -38,8 +38,9 @@ public final class ConfigMenus {
                         String nomUnePile, DescriptionObjet impossible, Bouton retour) {
     }
 
-    public record Depot(String titre, int lignes, DescriptionObjet remplissage, List<String> lorePile, List<String> loreInvendable,
-                        int colonneValider, DescriptionObjet valider, DescriptionObjet validerVide, int colonneAnnuler,
+    /** @param voilerInvendable dans l'inventaire du joueur, ce qui ne se vend pas se voile tant que le menu est ouvert */
+    public record Depot(String titre, int lignes, DescriptionObjet remplissage, boolean voilerInvendable, List<String> lorePile,
+                        List<String> loreInvendable, int colonneValider, DescriptionObjet valider, DescriptionObjet validerVide, int colonneAnnuler,
                         DescriptionObjet annuler) {
     }
 
@@ -121,7 +122,7 @@ public final class ConfigMenus {
         ConfigurationSection d = section(y, "depot");
         this.depot = new Depot(d.getString("titre", "&8&lMenu &8| Vente"), Math.clamp(d.getInt("lignes", 6), 2, 6),
                 DescriptionObjet.lire(d, "remplissage", "menu.yml (depot.remplissage)", valide, false, avertir),
-                d.getStringList("lore-pile"), d.getStringList("lore-invendable"),
+                d.getBoolean("voiler-invendable", true), d.getStringList("lore-pile"), d.getStringList("lore-invendable"),
                 Math.clamp(d.getInt("valider.colonne", 5), 1, 9), objetOu(d, "valider.objet", Material.LIME_DYE, valide, avertir),
                 objetOu(d, "valider-vide.objet", Material.GRAY_DYE, valide, avertir),
                 Math.clamp(d.getInt("annuler.colonne", 1), 1, 9), objetOu(d, "annuler.objet", Material.PAPER, valide, avertir));

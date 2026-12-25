@@ -36,7 +36,7 @@ import java.util.logging.Logger;
 public final class DescriptionObjet {
 
     private static final List<String> CLES = List.of("materiau", "quantite", "nom", "lore", "enchantements", "brillant", "modele",
-            "donnees-modele", "texture", "cacher-infobulles");
+            "donnees-modele", "texture", "cacher-infobulles", "voile", "sans-voile");
 
     /** Matériau, ou null : celui de l'article (bouton des piles). */
     public final Material materiau;
@@ -49,9 +49,18 @@ public final class DescriptionObjet {
     public final Float donneesModele;
     public final String texture;
     public final boolean cacherInfobulles;
+    /** Dans un menu : l'objet se voile de blanc, il n'y a rien à y faire. {@code sansVoile} : l'objet de qui ne verrait pas le voile, ou null. */
+    public final boolean voile;
+    public final Material sansVoile;
 
     public DescriptionObjet(Material materiau, int quantite, String nom, List<String> lore, Map<String, Integer> enchantements,
                             Boolean brillant, String modele, Float donneesModele, String texture, boolean cacherInfobulles) {
+        this(materiau, quantite, nom, lore, enchantements, brillant, modele, donneesModele, texture, cacherInfobulles, false, null);
+    }
+
+    private DescriptionObjet(Material materiau, int quantite, String nom, List<String> lore, Map<String, Integer> enchantements,
+                             Boolean brillant, String modele, Float donneesModele, String texture, boolean cacherInfobulles,
+                             boolean voile, Material sansVoile) {
         this.materiau = materiau;
         this.quantite = Math.clamp(quantite, 1, 99);
         this.nom = nom;
@@ -62,6 +71,8 @@ public final class DescriptionObjet {
         this.donneesModele = donneesModele;
         this.texture = texture == null || texture.isBlank() ? null : texture.strip();
         this.cacherInfobulles = cacherInfobulles;
+        this.voile = voile;
+        this.sansVoile = sansVoile;
     }
 
     public static DescriptionObjet simple(Material materiau) {
@@ -123,8 +134,10 @@ public final class DescriptionObjet {
         Boolean brillant = s.contains("brillant") ? s.getBoolean("brillant") : null;
         List<String> lore = s.isList("lore") ? s.getStringList("lore") : List.of();
         String nom = s.contains("nom") && s.getString("nom") != null ? s.getString("nom") : null;
+        String autre = s.getString("sans-voile", "");
         return new DescriptionObjet(m, s.getInt("quantite", 1), nom, lore, enchantements, brillant, s.getString("modele"),
-                donnees, s.getString("texture"), s.getBoolean("cacher-infobulles", false));
+                donnees, s.getString("texture"), s.getBoolean("cacher-infobulles", false), s.getBoolean("voile", false),
+                autre.isBlank() ? null : materiau(autre, ou + " sans-voile", valide, avertir));
     }
 
     private static Material materiau(String nom, String ou, Predicate<Material> valide, Consumer<String> avertir) {

@@ -28,6 +28,7 @@ import org.Cry_Legende.sHShop.prix.Evenements;
 import org.Cry_Legende.sHShop.prix.MoteurPrix;
 import org.Cry_Legende.socle.DialogBlindness;
 import org.Cry_Legende.socle.Socle;
+import org.Cry_Legende.socle.VoileObjets;
 import org.Cry_Legende.socle.noms.FichiersDuJeu;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -76,6 +77,7 @@ public final class SHShop extends JavaPlugin implements Listener {
     private Menus menus;
     private Saisies saisies;
     private DialogBlindness aveuglement;
+    private VoileObjets voile;
     private ApiShop api;
     private Batons batons;
     private Placeholders placeholders;
@@ -171,6 +173,7 @@ public final class SHShop extends JavaPlugin implements Listener {
         actions = new Actions(this);
         menus = new Menus(this);
         aveuglement = new DialogBlindness(this, r.aveugler);
+        voile = new VoileObjets(this);
         saisies = new Saisies(this, menus, aveuglement);
         pm.registerEvents(menus, this);
         pm.registerEvents(saisies, this);
@@ -206,6 +209,9 @@ public final class SHShop extends JavaPlugin implements Listener {
         }
         if (aveuglement != null) {
             aveuglement.shutdown();
+        }
+        if (voile != null) {
+            voile.arreter();
         }
         if (journal != null) {
             journal.arreter();
@@ -525,6 +531,10 @@ public final class SHShop extends JavaPlugin implements Listener {
 
     public MoteurPrix prix() {
         return prix;
+    }
+
+    public VoileObjets voile() {
+        return voile;
     }
 
     public Economie economie() {

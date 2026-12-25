@@ -8,6 +8,7 @@ import org.Cry_Legende.sHShop.boutique.Panier;
 import org.Cry_Legende.sHShop.catalogue.Article;
 import org.Cry_Legende.sHShop.prix.EtatPrix;
 import org.Cry_Legende.sHShop.prix.MoteurPrix;
+import org.Cry_Legende.socle.Voile;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
@@ -81,24 +82,27 @@ final class MenuQuantite extends MenuShop {
             ConfigMenus.Bouton r = q.bouton("remplir");
             if (r != null) {
                 String total = Montants.nombre(total(etat, article, mods, unite, remplir));
-                posePrepare(r, t -> t.replace("{quantite}", Montants.nombre(remplir)).replace("{prix}", total));
+                posePrepare(r, t -> t.replace("{quantite}", Montants.nombre(remplir)).replace("{prix}", total), remplir <= 0);
             }
         } else {
             ConfigMenus.Bouton t = q.bouton("tout-vendre");
             if (t != null) {
                 Panier p = plugin.ventes().lireInventaire(joueur, etat, article, -1, false);
                 String total = Montants.nombre(total(etat, article, mods, unite, p.quantite()));
-                posePrepare(t, x -> x.replace("{prix}", total));
+                posePrepare(t, x -> x.replace("{prix}", total), p.quantite() <= 0);
             }
         }
         poser(q.bouton("retour"), null);
         remplissage(q.remplissage());
     }
 
-    /** Pose un bouton de menu.yml (son objet construit pour le joueur, {@code avant} appliqué à chaque texte). */
-    private void posePrepare(ConfigMenus.Bouton b, java.util.function.UnaryOperator<String> avant) {
+    /**
+     * Pose un bouton de menu.yml (son objet construit pour le joueur, {@code avant} appliqué à chaque texte). {@code rien} : il ne
+     * vendrait ou n'achèterait rien, il se voile.
+     */
+    private void posePrepare(ConfigMenus.Bouton b, java.util.function.UnaryOperator<String> avant, boolean rien) {
         ItemStack o = b.objet().construire(t -> texte(avant.apply(t)), null, null, 0, plugin.getLogger());
-        super.poser(b, o);
+        super.poser(b, rien ? Voile.poser(joueur, o, null) : o);
     }
 
     @Override

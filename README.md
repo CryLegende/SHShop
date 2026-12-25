@@ -40,7 +40,7 @@ Un objet de l'inventaire se vend s'il correspond à un article : même objet et 
 - Menus de quantité : 1, -10, -1, +1, +10, une pile, **Quantité précise** (le joueur écrit 500, 1k, 2,5k… dans un dialogue du jeu, ou dans le chat pour un client trop ancien), **Remplir l'inventaire**, **Acheter plus** (achat par piles, avec la raison quand une quantité est trop chère ou ne tient pas).
 - Achat : l'argent puis la place (inventaire porté et, avec SHInventoryPages, les autres pages) sont vérifiés avant de prélever ; ce qui ne tient pas est posé sur le joueur.
 - `/vendre tout` lit l'inventaire en un passage, regroupe par article et paie une seule fois ; les objets sont retirés avant le paiement et remis si l'économie le refuse.
-- Menu de dépôt (`/vendre` seul) : les vrais objets sont gardés à part, le menu n'affiche que des copies marquées avec leur prix ; fermer le menu vend, un menu fermé autrement (mort, déconnexion, arrêt) rend tout.
+- Menu de dépôt (`/vendre` seul) : les vrais objets sont gardés à part, le menu n'affiche que des copies marquées avec leur prix ; fermer le menu vend, un menu fermé autrement (mort, déconnexion, arrêt) rend tout. Tant qu'il est ouvert, ce qui ne se vend pas est voilé de blanc dans l'inventaire du joueur (`menu.yml`, `depot.voiler-invendable`) ; ailleurs, un objet de `menu.yml` se voile avec `voile: true`.
 - Rachat (`/rachat`) : les ventes de la dernière heure, regroupées par objet identique, rachetables au prix touché.
 - Recherche : un bouton du menu principal demande le nom d'un objet (français, anglais ou identifiant, fautes de frappe comprises) et montre les articles de toutes les catégories qui lui ressemblent.
 

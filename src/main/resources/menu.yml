@@ -13,6 +13,9 @@
 #     donnees-modele: 1.0        # custom model data
 #     texture: '<base64>'        # tête de joueur
 #     cacher-infobulles: true    # aucune infobulle au survol
+#     voile: true                # voilé de blanc, comme une perle de l'End qui se recharge : rien à y faire pour l'instant
+#     sans-voile: GRAY_DYE       # l'objet montré à la place aux joueurs dont le jeu ne dessine pas ce voile (Bedrock,
+#                                # avant la 1.21.2)
 # Les placeholders de PlaceholderAPI (et %shshop_…% même sans lui) sont remplacés pour le joueur qui ouvre le menu.
 # Cases comptées de 0 (en haut à gauche) à lignes × 9 - 1 ; « case: -1 » retire un bouton.
 
@@ -332,7 +335,9 @@ piles:
   nom-une-pile: "&aAcheter 1 stack"
   # Bouton trop cher ou trop gros pour l'inventaire : la raison (lore.piles-* de messages.yml) s'ajoute dessous
   bouton-impossible:
-    materiau: GRAY_STAINED_GLASS_PANE
+    materiau: ""
+    voile: true
+    sans-voile: GRAY_STAINED_GLASS_PANE
     nom: "&7Acheter {n} stacks"
     lore:
       - ""
@@ -351,6 +356,9 @@ depot:
   remplissage:
     materiau: BLACK_STAINED_GLASS_PANE
     cacher-infobulles: true
+  # Tant que ce menu est ouvert, les objets du joueur qui ne se vendent pas se voilent de blanc. Le voile va par type d'objet : un
+  # type reste net dès qu'un seul de ses objets se vend. Les joueurs Bedrock ne le voient pas.
+  voiler-invendable: true
   # Lignes ajoutées sous un objet déposé : {prix} = ce que rapporte cette pile
   lore-pile:
     - ""
@@ -372,7 +380,9 @@ depot:
   # Le même bouton tant que rien de vendable n'est déposé
   valider-vide:
     objet:
-      materiau: GRAY_DYE
+      materiau: LIME_DYE
+      voile: true
+      sans-voile: GRAY_DYE
       nom: "&7&lTout vendre"
       lore:
         - ""

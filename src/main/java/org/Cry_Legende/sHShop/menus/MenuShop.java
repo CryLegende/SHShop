@@ -5,6 +5,7 @@ import org.Cry_Legende.sHShop.SHShop;
 import org.Cry_Legende.sHShop.Textes;
 import org.Cry_Legende.sHShop.catalogue.Article;
 import org.Cry_Legende.sHShop.catalogue.DescriptionObjet;
+import org.Cry_Legende.socle.Voile;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -55,6 +56,7 @@ public abstract class MenuShop implements InventoryHolder {
 
     /** Ouvre le menu au joueur. */
     public void ouvrir() {
+        Voile.montrer(joueur);
         joueur.openInventory(inventaire);
     }
 
@@ -65,7 +67,12 @@ public abstract class MenuShop implements InventoryHolder {
 
     /** L'objet d'une description, ses textes préparés pour ce joueur. */
     protected ItemStack objet(DescriptionObjet d, Material defaut, List<Component> loreEnPlus, int quantite) {
-        return d.construire(this::texte, defaut, loreEnPlus, quantite, plugin.getLogger());
+        return voiler(d, d.construire(this::texte, defaut, loreEnPlus, quantite, plugin.getLogger()));
+    }
+
+    /** L'objet, voilé si sa description le demande. */
+    protected ItemStack voiler(DescriptionObjet d, ItemStack objet) {
+        return d.voile ? Voile.poser(joueur, objet, d.sansVoile) : objet;
     }
 
     /** Pose le remplissage dans toutes les cases vides. */

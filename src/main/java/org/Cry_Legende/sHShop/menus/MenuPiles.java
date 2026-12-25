@@ -17,7 +17,7 @@ import java.util.Map;
 
 /**
  * Achat par piles (« Acheter plus ») : un bouton par nombre de piles, de « de » à « a » (menu.yml). Un bouton trop cher ou
- * trop gros pour la place du joueur est grisé, avec la raison.
+ * trop gros pour la place du joueur est voilé, avec la raison.
  */
 final class MenuPiles extends MenuShop {
 
@@ -63,9 +63,9 @@ final class MenuPiles extends MenuShop {
             boolean une = n == 1 && !p.nomUnePile().isEmpty() && raison == null;
             List<Component> enPlus = raison == null ? null : List.of(Textes.objet(raison));
             int nb = n;
-            inventaire.setItem(cases[i], d.construire(t -> texte((une && d.nom != null && t.equals(d.nom) ? p.nomUnePile() : t)
+            inventaire.setItem(cases[i], voiler(d, d.construire(t -> texte((une && d.nom != null && t.equals(d.nom) ? p.nomUnePile() : t)
                             .replace("{n}", nN).replace("{quantite}", Montants.nombre(quantite)).replace("{prix}", prixTexte)),
-                    article.materiau, enPlus, d.materiau == null ? Math.min(nb, 99) : 0, plugin.getLogger()));
+                    article.materiau, enPlus, d.materiau == null ? Math.min(nb, 99) : 0, plugin.getLogger())));
             if (raison == null) {
                 boutons.put(cases[i], quantite);
             }
