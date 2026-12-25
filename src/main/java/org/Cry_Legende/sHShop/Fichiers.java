@@ -73,7 +73,7 @@ public record Fichiers(YamlConfiguration config, Reglages reglages, Textes texte
         }
         avert.addAll(r.avertissements());
         ciblesInconnues(menus, evenements, r.catalogue(), avert);
-        YamlConfiguration bat = ouRien(plugin, demarrage, "batons.yml", "batons");
+        YamlConfiguration bat = ouRien(plugin, demarrage, "batons.yml", "batons", "affichage-3d.aspects", "affichage-3d.par-baton");
         ConfigBatons batons = ConfigBatons.lire(bat == null ? new YamlConfiguration() : bat, plugin.getLogger(), avert::add,
                 Fichiers::objetValide, Material::isBlock, ConfigBatons::famille);
         return new Fichiers(config, reglages, textes, menus, evenements, r.catalogue(), batons, List.copyOf(avert));

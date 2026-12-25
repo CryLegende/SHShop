@@ -6,9 +6,9 @@ author: Cry_Legende
 description: "Boutique du serveur : menus d'achat et de vente, /vendre, menu de dépôt, bâtons de vente, rachat des ventes, cours du marché et évènements de prix."
 # Vault : l'argent (obligatoire). PlaceholderAPI : placeholders dans les menus et %shshop_…%. SHInventoryPages : place
 # dans les autres pages à l'achat et /vendre pages. ViaVersion : version du client pour les dialogues. SHLogs : une ligne
-# par vente au bâton dans les fichiers du staff.
+# par vente au bâton dans les fichiers du staff. SH3DItems : les bâtons en 3D dans la main.
 depend: [Vault]
-softdepend: [PlaceholderAPI, SHInventoryPages, ViaVersion, SHLogs]
+softdepend: [PlaceholderAPI, SHInventoryPages, ViaVersion, SHLogs, SH3DItems]
 # Avant EssentialsX, qui déclare aussi /sell : celle de la boutique reste la commande sans préfixe.
 loadbefore: [Essentials]
 # Chargées par Paper dans le classloader du plugin : le serveur n'embarque que les pilotes MySQL et SQLite.

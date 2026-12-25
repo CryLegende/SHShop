@@ -53,6 +53,7 @@ Un clic droit avec un bâton sur un conteneur vend tout ce qui s'y vend, au prix
 - **Confirmation** (`confirmation`) : le premier clic sur un conteneur montre le prix de son contenu (le conteneur s'ouvre comme d'habitude), un second clic sur le même dans le délai le vend.
 - **Protections** (`protections`) : le clic est rejoué aux seuls écouteurs des plugins listés (îles, régions) ; s'ils refusent le bloc au joueur, il ne vend rien.
 - **Réunion** (`reunir` de `batons.yml`) : dans son inventaire, un joueur pose un bâton sur un autre du même multiplicateur et ils n'en font plus qu'un, utilisations additionnées ; celui qui reçoit garde son nom. Un double clic réunit d'un coup tous ceux du même nom. `{maximum}` monte avec les utilisations, et chaque réunion a sa ligne dans les fichiers du staff.
+- **En 3D** (`affichage-3d` de `batons.yml`) : avec `SH3DItems`, un bâton se voit dans la main de son porteur comme un cochon tirelire assis au bout de l'outil, sans pack de ressources. Son aspect suit le multiplicateur, ses fêlures ce qui lui reste ; il réagit au prix montré, à la vente et à la casse. La boutique dit seulement quel modèle et quand (`LienObjets3D`).
 - **Une vente** : les piles qui se vendent sont retirées du conteneur pendant sa lecture, sous son verrou, puis la boutique paie en une fois ce qui a été retiré. Paiement refusé : la vente est annulée et les piles reviennent dans le conteneur. Un bâton posé dans le conteneur ne se vend jamais.
 - **Suivi** : chaque vente est notée dans le journal de la boutique (canal `baton`) et en une ligne dans les fichiers du staff (SHLogs, fichier `batons`). `/shshop stats` donne le coût médian d'une vente au bâton.
 
@@ -76,9 +77,7 @@ Au chargement, la console dit une option inconnue, un nombre écrit en texte, un
 - `declarerVente(joueur, objet, quantité, montantBrut, canal)` : une vente payée par un autre plugin (vente automatique des coffres) ; applique le barème, compte la vente et renvoie le montant à verser (`montantBrut` tel quel quand le barème est coupé). Le nom noté au journal vient du joueur en ligne ou du cache des profils du serveur, jamais de son fichier de joueur (« ? » pour un joueur inconnu du cache).
 - `annulerVente(joueur, objet, quantité, montantBrut, montantVersé, canal)` : retire une vente déclarée que l'appelant n'a pas pu payer.
 - `estUnBaton(objet)` : l'objet est un bâton de vente (format actuel ou plus ancien).
-- `lireBaton(objet)` : son id, son multiplicateur, ses utilisations restantes et son maximum.
 - `ConteneurVente` : un plugin ajoute ses conteneurs aux bâtons de vente en enregistrant ce service (`ServicesManager`) ; la boutique lui demande les piles qui se vendent, qu'il retire sous son verrou, et ce qu'il faut remettre si le paiement échoue.
-- Évènement `SHShopBatonEvent` : un SellStick vient de montrer un prix ou de vendre (bâton, multiplicateur, utilisations restantes), pour un plugin qui montre le geste ; il peut dire qu'il montre lui-même la casse.
 - Évènements Bukkit `SHShopVenteEvent` et `SHShopAchatEvent` après chaque transaction de la boutique et chaque vente au bâton.
 
 Placeholders : `%shshop_prix_vente_<MATERIAU>%`, `%shshop_prix_achat_<MATERIAU>%`, `%shshop_cours_<MATERIAU>%`, `%shshop_ventes%` (nombre de ventes du joueur : une vente = une opération payée, un clic, un `/vendre`, tout un `/vendre pages`, quel que soit le nombre d'objets différents), `%shshop_ventes_montant%` (SHCoins touchés en vendant depuis le début, sur les canaux de `compteur-montant.canaux` : menu, vendre, dépôt et bâton par défaut, jamais la vente automatique des coffres), `%shshop_ventes_jour%`, `%shshop_evenement%`, `%shshop_evenement_<quoi>%` (description, resume, effet, court, fin, reste, fin_minutes, bonus, plafond, plafond_reste), `%shshop_top_<n>%`, `%shshop_top_<n>_nom%`, `%shshop_top_<n>_quantite%`, `%shshop_top_<n>_montant%` (aussi dans les menus de la boutique sans PlaceholderAPI).
@@ -86,7 +85,7 @@ Placeholders : `%shshop_prix_vente_<MATERIAU>%`, `%shshop_prix_achat_<MATERIAU>%
 ## Dépendances
 
 - Obligatoire : `Vault` (et une économie)
-- Optionnelles : `PlaceholderAPI`, `SHInventoryPages` (place dans les autres pages, `/vendre pages`), `ViaVersion` (version du client pour les dialogues), `SHLogs` (une ligne par vente au bâton dans les fichiers du staff)
+- Optionnelles : `PlaceholderAPI`, `SHInventoryPages` (place dans les autres pages, `/vendre pages`), `ViaVersion` (version du client pour les dialogues), `SHLogs` (une ligne par vente au bâton dans les fichiers du staff), `SH3DItems` (les bâtons en 3D dans la main)
 - MariaDB pour les totaux, le journal et le cours du marché
 
 ## Commandes
@@ -162,7 +161,7 @@ Java 25 et Maven :
 mvn clean package
 ```
 
-Le pom parent et les classes communes viennent de [SHSocle](https://github.com/CryLegende/SHSocle) : `mvn install` dans son dossier avant la première compilation.
+SHInventoryPages, SHLogs et SH3DItems doivent être installés dans le dépôt Maven local (`mvn install` dans chacun). Le pom parent et les classes communes viennent de [SHSocle](https://github.com/CryLegende/SHSocle) : `mvn install` dans son dossier avant la première compilation.
 
 Le jar est généré dans `target/`.
 

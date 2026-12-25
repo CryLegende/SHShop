@@ -98,20 +98,21 @@ public final class ObjetsBatons {
         if (objet == null || objet.isEmpty() || !config.materiaux.contains(objet.getType()) || !objet.hasItemMeta()) {
             return null;
         }
+        return objet.getPersistentDataContainer().has(cleBaton) ? lireActuel(objet) : lireAncien(objet);
+    }
+
+    /** Comme {@link #lire}, sans chercher les formats d'avant : assez court pour être demandé à chaque instant, de n'importe quel fil. */
+    Lu lireActuel(ItemStack objet) {
         var pdc = objet.getPersistentDataContainer();
-        String id = pdc.get(cleBaton, PersistentDataType.STRING);
-        if (id != null) {
-            Baton b = config.baton(id);
-            if (b == null) {
-                return null;
-            }
-            Integer u = pdc.get(cleUtilisations, PersistentDataType.INTEGER);
-            Integer ap = pdc.get(cleApparence, PersistentDataType.INTEGER);
-            boolean refaire = u == null || ap == null || ap != b.apparence() || objet.getType() != b.materiau();
-            int restantes = u == null ? b.utilisations() : u;
-            return new Lu(b, restantes, Math.max(b.utilisations(), pdc.getOrDefault(cleMaximum, PersistentDataType.INTEGER, 0)), refaire);
+        Baton b = config.baton(pdc.get(cleBaton, PersistentDataType.STRING));
+        if (b == null) {
+            return null;
         }
-        return lireAncien(objet);
+        Integer u = pdc.get(cleUtilisations, PersistentDataType.INTEGER);
+        Integer ap = pdc.get(cleApparence, PersistentDataType.INTEGER);
+        boolean refaire = u == null || ap == null || ap != b.apparence() || objet.getType() != b.materiau();
+        int restantes = u == null ? b.utilisations() : u;
+        return new Lu(b, restantes, Math.max(b.utilisations(), pdc.getOrDefault(cleMaximum, PersistentDataType.INTEGER, 0)), refaire);
     }
 
     /** Un bâton d'avant : id et utilisations à la racine des données de l'objet. */

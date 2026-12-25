@@ -10,6 +10,7 @@ import org.Cry_Legende.sHShop.api.SHShopAPI;
 import org.Cry_Legende.sHShop.boutique.Economie;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.Crafter;
 import org.bukkit.entity.Player;
@@ -21,7 +22,10 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.CrafterCraftEvent;
 import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.FurnaceSmeltEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.PrepareAnvilEvent;
+import org.bukkit.event.inventory.PrepareGrindstoneEvent;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemDamageEvent;
@@ -38,7 +42,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import org.bukkit.Bukkit;
-import org.Cry_Legende.sHShop.api.SHShopBatonEvent;
 import org.Cry_Legende.sHShop.api.SHShopVenteEvent;
 
 /**
@@ -74,6 +77,8 @@ public final class Batons implements Listener {
     private volatile ObjetsBatons objets;
     private volatile Son sonReunion;
     private ConversionObjets conversion;
+    /** Les bâtons en 3D, null sans SH3DItems. */
+    private final LienObjets3D lien;
 
     public Batons(SHShop plugin, ConfigBatons config) {
         this.plugin = plugin;
@@ -87,6 +92,7 @@ public final class Batons implements Listener {
         pm.registerEvents(conteneurs, plugin);
         pm.registerEvents(protections, plugin);
         convertir();
+        this.lien = LienObjets3D.brancher(plugin, this);
     }
 
     /** Nouveau batons.yml (rechargement) : les bâtons en circulation suivent au prochain passage de la conversion. */
@@ -95,6 +101,9 @@ public final class Batons implements Listener {
         this.sonReunion = config.sonReunion(plugin.getLogger());
         protections.oublier();
         convertir();
+        if (lien != null) {
+            lien.regler();
+        }
     }
 
     public void arreter() {
@@ -236,21 +245,24 @@ public final class Batons implements Listener {
         confirmations.put(p.getUniqueId(), new Confirmation(bloc.getWorld().getUID(), bloc.getX(), bloc.getY(), bloc.getZ(), jusqua));
         t().envoyer(p, "batons.confirmation", "montant", Montants.nombre(total),
                 "multiplicateur", ObjetsBatons.multiplicateur(b.multiplicateur()));
-        annoncer(p, SHShopBatonEvent.Moment.PRIX, main, b, lu.utilisations());
+        if (lien != null && main == EquipmentSlot.HAND) {
+            try {
+                lien.prix(p);
+            } catch (RuntimeException | LinkageError ex) {
+                plugin.getLogger().log(Level.WARNING, "Bâton en 3D de " + p.getName() + " en erreur", ex);
+            }
+        }
     }
 
-    /** Dit le geste aux plugins qui le montrent ; vrai si l'un d'eux montre aussi la casse. */
-    private boolean annoncer(Player p, SHShopBatonEvent.Moment moment, EquipmentSlot main, Baton b, int restantes) {
-        if (!SHShopBatonEvent.ecoute()) {
+    /** Le bâton de la main principale montre la vente ; vrai s'il montre aussi sa casse. */
+    private boolean montrerVente(Player p, EquipmentSlot main, boolean derniere) {
+        try {
+            return lien != null && main == EquipmentSlot.HAND && lien.vente(p, derniere);
+        } catch (RuntimeException | LinkageError ex) {
+            // un dessin n'empêche pas le bâton de s'user
+            plugin.getLogger().log(Level.WARNING, "Bâton en 3D de " + p.getName() + " en erreur", ex);
             return false;
         }
-        SHShopBatonEvent ev = new SHShopBatonEvent(p, moment, main, b.id(), b.multiplicateur(), Math.max(0, restantes));
-        try {
-            Bukkit.getPluginManager().callEvent(ev);
-        } catch (RuntimeException ex) {
-            plugin.getLogger().log(Level.WARNING, "Annonce d'un clic de bâton en erreur", ex);
-        }
-        return ev.casseMontree();
     }
 
     /**
@@ -385,11 +397,11 @@ public final class Batons implements Listener {
             return b.utilisations();
         }
         if (p.getGameMode() == GameMode.CREATIVE) {
-            annoncer(p, SHShopBatonEvent.Moment.VENTE, main, b, lu.utilisations());
+            montrerVente(p, main, false);
             return lu.utilisations();
         }
         int reste = lu.utilisations() - 1;
-        boolean casseMontree = annoncer(p, SHShopBatonEvent.Moment.VENTE, main, b, reste);
+        boolean casseMontree = montrerVente(p, main, reste <= 0);
         ItemStack autres = enMain.getAmount() > 1 ? enMain.asQuantity(enMain.getAmount() - 1) : null;
         if (reste <= 0) {
             inv.setItem(main, null);
@@ -509,6 +521,18 @@ public final class Batons implements Listener {
 
     // ------------------------------------------------------------------ objets
 
+    /** Un livre d'enchantement ou une rune d'un autre plugin glissés sur un bâton : ils seraient perdus, et le bâton peut-être avec. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void glisser(InventoryClickEvent e) {
+        ItemStack souris = e.getCursor(), dessous = e.getCurrentItem();
+        ObjetsBatons o = objets;
+        if (!souris.isEmpty() && dessous != null && o.config().materiaux.contains(dessous.getType())
+                && (souris.getType() == Material.ENCHANTED_BOOK || !souris.getPersistentDataContainer().isEmpty())
+                && o.lire(dessous) != null && o.lire(souris) == null) {
+            e.setCancelled(true);
+        }
+    }
+
     /** Un bâton ne s'abîme pas comme un outil (seules ses utilisations comptent). */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void usure(PlayerItemDamageEvent e) {
@@ -527,6 +551,35 @@ public final class Batons implements Listener {
                 e.getInventory().setResult(null);
                 return;
             }
+        }
+    }
+
+    private boolean baton(ItemStack it) {
+        return it != null && !it.isEmpty() && objets.config().materiaux.contains(it.getType()) && objets.lire(it) != null;
+    }
+
+    /** Le four fond un outil en or en une pépite. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void fonte(FurnaceSmeltEvent e) {
+        if (baton(e.getSource())) {
+            e.setCancelled(true);
+        }
+    }
+
+    /** La meule n'en rendrait qu'un sur deux. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void meule(PrepareGrindstoneEvent e) {
+        if (baton(e.getInventory().getUpperItem()) || baton(e.getInventory().getLowerItem())) {
+            e.setResult(null);
+        }
+    }
+
+    /** À l'enclume, un bâton se renomme ; un livre ou un second bâton y seraient perdus. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void enclume(PrepareAnvilEvent e) {
+        ItemStack ajoute = e.getInventory().getSecondItem();
+        if (baton(ajoute) || ajoute != null && !ajoute.isEmpty() && baton(e.getInventory().getFirstItem())) {
+            e.setResult(null);
         }
     }
 

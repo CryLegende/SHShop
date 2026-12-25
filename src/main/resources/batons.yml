@@ -77,6 +77,23 @@ journal:
   # Lots écrits au plus par ligne (les plus gros d'abord)
   objets-max: 6
 
+# Avec le plugin SH3DItems, un bâton se voit en 3D dans la main de son porteur, sans pack de ressources : un cochon tirelire
+# assis au bout de l'outil. Son aspect suit le multiplicateur, ses fêlures ce qui reste au bâton. Sans ce plugin, rien ne
+# change : un bâton vend exactement pareil.
+affichage-3d:
+  # Un modèle de SH3DItems (vide : aucun bâton en 3D)
+  modele: cochon
+  # Ses aspects, et à partir de quel multiplicateur. Le cochon en a quatre : rose, argent, or, pain-d-epices
+  aspects:
+    rose: 0
+    argent: 1.01
+    or: 1.25
+  # Un bâton qui a son aspect à lui, quel que soit son multiplicateur (id du bâton : aspect)
+  par-baton:
+    baton_de_noel: pain-d-epices
+  # Un bâton qui a eu au moins autant d'utilisations porte un ruban d'or (0 : jamais)
+  ruban: 500
+
 # Les bâtons. La clé est l'id du bâton (/shshop baton give) et sa marque sur les objets donnés : ne la changez pas pour
 # un bâton déjà donné.
 #   multiplicateur  prix de vente du contenu multiplié par ce nombre (1 = prix de la boutique)
