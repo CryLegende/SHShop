@@ -102,7 +102,7 @@ final class MenuQuantite extends MenuShop {
      */
     private void posePrepare(ConfigMenus.Bouton b, java.util.function.UnaryOperator<String> avant, boolean rien) {
         ItemStack o = b.objet().construire(t -> texte(avant.apply(t)), null, null, 0, plugin.getLogger());
-        super.poser(b, rien ? Voile.poser(joueur, o, null) : o);
+        super.poser(b, rien ? Voile.poser(joueur, Voile.sansClic(o), null) : o);
     }
 
     @Override
