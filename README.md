@@ -76,6 +76,7 @@ Au chargement, la console dit une option inconnue, un nombre écrit en texte, un
 - `declarerVente(joueur, objet, quantité, montantBrut, canal)` : une vente payée par un autre plugin (vente automatique des coffres) ; applique le barème, compte la vente et renvoie le montant à verser (`montantBrut` tel quel quand le barème est coupé). Le nom noté au journal vient du joueur en ligne ou du cache des profils du serveur, jamais de son fichier de joueur (« ? » pour un joueur inconnu du cache).
 - `annulerVente(joueur, objet, quantité, montantBrut, montantVersé, canal)` : retire une vente déclarée que l'appelant n'a pas pu payer.
 - `estUnBaton(objet)` : l'objet est un bâton de vente (format actuel ou plus ancien).
+- `lireBaton(objet)` : son id, son multiplicateur, ses utilisations restantes et son maximum.
 - `ConteneurVente` : un plugin ajoute ses conteneurs aux bâtons de vente en enregistrant ce service (`ServicesManager`) ; la boutique lui demande les piles qui se vendent, qu'il retire sous son verrou, et ce qu'il faut remettre si le paiement échoue.
 - Évènement `SHShopBatonEvent` : un SellStick vient de montrer un prix ou de vendre (bâton, multiplicateur, utilisations restantes), pour un plugin qui montre le geste ; il peut dire qu'il montre lui-même la casse.
 - Évènements Bukkit `SHShopVenteEvent` et `SHShopAchatEvent` après chaque transaction de la boutique et chaque vente au bâton.

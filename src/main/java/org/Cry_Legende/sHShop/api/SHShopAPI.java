@@ -44,4 +44,11 @@ public interface SHShopAPI {
      * circulation : un clic droit avec lui sur un conteneur le vend. Sûr depuis tout fil.
      */
     boolean estUnBaton(@Nullable ItemStack objet);
+
+    /** Un bâton de vente lu dans un objet : son id, son multiplicateur, ce qui lui reste d'utilisations et ce qu'il en avait au plus haut. */
+    record BatonLu(String id, double multiplicateur, int utilisations, int maximum) {
+    }
+
+    /** Le bâton de vente que porte cet objet, ou null si ce n'en est pas un. Sûr depuis tout fil. */
+    @Nullable BatonLu lireBaton(@Nullable ItemStack objet);
 }
