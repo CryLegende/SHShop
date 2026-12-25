@@ -279,6 +279,11 @@ batons:
   ouvert: "&7&l« &e&lSH &8&l» &7Ce coffre est &eouvert &7par un joueur, réessayez quand il l'aura fermé."
   # Paiement refusé ou erreur : les objets restent dans le conteneur
   erreur: "&7&l« &c&lSH &8&l» &7La vente a été &cinterrompue&7, rien n'a été retiré du coffre."
+  # Bâtons réunis dans l'inventaire : {nombre} (combien), {utilisations} (du bâton qui reste), {multiplicateur}
+  reunis: "&7&l« &a&lSH &8&l» &7Vos &a{nombre} SellSticks &7n'en font plus qu'un &8• &a{utilisations} utilisations"
+  # Ligne de chaque réunion dans les fichiers du staff : {joueur} {nombre} {multiplicateur} {baton} (celui qui reste)
+  # {utilisations}. Vide : aucune ligne.
+  journal-reunion: "{joueur} -> réunit {nombre} bâtons x{multiplicateur} en un seul {baton} : {utilisations} utilisation(s) restante(s)"
   # Ligne de chaque vente dans les fichiers du staff (journal de batons.yml) : {joueur} {conteneur} {monde} {x} {y} {z}
   # {baton} {multiplicateur} {objets} (les plus gros lots, « 2 651 Pierre, 160 Côtelette de porc crue ») {montant}
   # {utilisations} (restantes). Vide : aucune ligne.

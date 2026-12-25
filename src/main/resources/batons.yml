@@ -48,6 +48,16 @@ conteneurs:
   - "#minecraft:copper_chests"
   - "#minecraft:shulker_boxes"
 
+# Réunir deux bâtons de même multiplicateur : le joueur pose l'un sur l'autre dans son inventaire, ou fait un double clic
+# sur l'un d'eux pour réunir d'un coup tous ceux du même nom. Les utilisations s'additionnent et celui qui reçoit garde
+# son nom ; {maximum} monte avec elles. Chaque réunion est notée dans les fichiers du staff (journal ci-dessous).
+reunir:
+  actif: true
+  # Son joué quand c'est fait (vide : aucun)
+  son: "minecraft:entity.experience_orb.pickup"
+  volume: 0.35
+  hauteur: 1.2
+
 # Plugins de protection consultés avant une vente : le clic est rejoué à leurs seuls écouteurs (jusqu'à la priorité
 # NORMAL) ; s'ils refusent le bloc à ce joueur, il ne vend pas (et c'est eux qui le préviennent).
 protections:
@@ -72,7 +82,8 @@ journal:
 #   multiplicateur  prix de vente du contenu multiplié par ce nombre (1 = prix de la boutique)
 #   utilisations    utilisations d'un bâton neuf
 #   materiau        objet du jeu (GOLDEN_HOE par défaut)
-#   nom, description  textes de l'objet : {utilisations} (restantes), {maximum} (d'un bâton neuf), {multiplicateur}
+#   nom, description  textes de l'objet : {utilisations} (restantes), {maximum} (d'un bâton neuf, ou de ceux qu'il a
+#                   réunis), {multiplicateur}
 #   brillant        reflet d'enchantement (vrai par défaut)
 #   modele          modèle d'objet d'un pack de ressources (« skyhand:baton »), vide pour celui du matériau
 batons:
@@ -86,6 +97,7 @@ batons:
       - '&7Utilisations &e{utilisations}&7/&e{maximum}'
       - ''
       - '&7Un clic droit sur un coffre vend son contenu.'
+      - '&7Posé sur un autre x{multiplicateur}, il additionne leurs utilisations.'
     brillant: true
   baton_or:
     multiplicateur: 1.3
@@ -97,4 +109,5 @@ batons:
       - '&7Utilisations &6{utilisations}&7/&6{maximum}'
       - ''
       - '&7Un clic droit sur un coffre vend son contenu.'
+      - '&7Posé sur un autre x{multiplicateur}, il additionne leurs utilisations.'
     brillant: true

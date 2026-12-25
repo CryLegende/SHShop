@@ -4,6 +4,7 @@ import org.Cry_Legende.socle.ConversionObjets;
 import org.Cry_Legende.socle.Dons;
 import org.Cry_Legende.sHShop.Montants;
 import org.Cry_Legende.sHShop.SHShop;
+import org.Cry_Legende.sHShop.Son;
 import org.Cry_Legende.sHShop.Textes;
 import org.Cry_Legende.sHShop.api.SHShopAPI;
 import org.Cry_Legende.sHShop.boutique.Economie;
@@ -17,6 +18,8 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemDamageEvent;
@@ -66,11 +69,13 @@ public final class Batons implements Listener {
     private final long[] couts = new long[64];
     private long nombreCouts;
     private volatile ObjetsBatons objets;
+    private volatile Son sonReunion;
     private ConversionObjets conversion;
 
     public Batons(SHShop plugin, ConfigBatons config) {
         this.plugin = plugin;
         this.objets = new ObjetsBatons(plugin, config);
+        this.sonReunion = config.sonReunion(plugin.getLogger());
         this.conteneurs = new Conteneurs(() -> objets.config().conteneurs, p -> plugin.textes().envoyer(p, "batons.ouvert"),
                 plugin.getLogger());
         this.protections = new Protections(() -> objets.config().protections, plugin.getLogger());
@@ -84,6 +89,7 @@ public final class Batons implements Listener {
     /** Nouveau batons.yml (rechargement) : les bâtons en circulation suivent au prochain passage de la conversion. */
     public void regler(ConfigBatons config) {
         this.objets = new ObjetsBatons(plugin, config);
+        this.sonReunion = config.sonReunion(plugin.getLogger());
         protections.oublier();
         convertir();
     }
@@ -147,7 +153,7 @@ public final class Batons implements Listener {
         }
         if (lu.ancien()) {
             // un bâton d'un ancien format devient le bâton actuel dès qu'il sert, avec ses utilisations
-            objet = o.creer(lu.baton(), lu.utilisations());
+            objet = o.creer(lu.baton(), lu.utilisations(), lu.maximum());
             objet.setAmount(Math.max(1, inv.getItem(main).getAmount()));
             inv.setItem(main, objet);
         }
@@ -368,7 +374,7 @@ public final class Batons implements Listener {
             inv.setItem(main, null);
             p.broadcastSlotBreak(main);
         } else {
-            inv.setItem(main, o.creer(lu.baton(), reste));
+            inv.setItem(main, o.creer(lu.baton(), reste, lu.maximum()));
         }
         if (autres != null) {
             Dons.donner(p, autres);
@@ -410,6 +416,71 @@ public final class Batons implements Listener {
     private String nomConteneur(Conteneurs.Trouve trouve, Block bloc) {
         String nom = plugin.noms().francais(bloc.getType());
         return "jeu".equals(trouve.plugin()) ? nom : nom + " (" + trouve.plugin() + ")";
+    }
+
+    // ------------------------------------------------------------------ réunir deux bâtons
+
+    /**
+     * Un bâton posé sur un autre du même multiplicateur, dans son inventaire : ils n'en font plus qu'un, utilisations
+     * additionnées, et celui qui reçoit garde son nom. Un double clic réunit d'un coup tous ceux du même nom que celui de la
+     * souris (un bâton de collection, lui, ne part que si on le pose soi-même). Partout ailleurs, et entre deux
+     * multiplicateurs, le clic reste celui du jeu.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void reunir(InventoryClickEvent e) {
+        ItemStack souris = e.getCursor();
+        ObjetsBatons o = objets;
+        if (souris.isEmpty() || !o.config().reunion || !o.config().materiaux.contains(souris.getType())
+                || !(e.getWhoClicked() instanceof Player p) || p.getGameMode() == GameMode.CREATIVE) {
+            return;
+        }
+        boolean tous = e.getClick() == ClickType.DOUBLE_CLICK;
+        if (!tous && (e.getClick() != ClickType.LEFT && e.getClick() != ClickType.RIGHT || !(e.getClickedInventory() instanceof PlayerInventory))) {
+            return;
+        }
+        ObjetsBatons.Lu lu = o.lire(souris);
+        if (lu == null) {
+            return;
+        }
+        PlayerInventory inv = p.getInventory();
+        List<ItemStack> ensemble = new ArrayList<>();
+        List<Integer> cases = new ArrayList<>();
+        if (tous) {
+            ensemble.add(souris);
+            for (int i = 0; i < inv.getStorageContents().length; i++) {
+                ObjetsBatons.Lu autre = o.lire(inv.getItem(i));
+                if (autre != null && ObjetsBatons.memeMultiplicateur(lu.baton(), autre.baton()) && autre.baton().nom().equals(lu.baton().nom())) {
+                    ensemble.add(inv.getItem(i));
+                    cases.add(i);
+                }
+            }
+        } else {
+            ensemble.add(e.getCurrentItem());
+            ensemble.add(souris);
+        }
+        ItemStack un = ensemble.size() < 2 ? null : o.reunir(ensemble);
+        if (un == null) {
+            return;
+        }
+        e.setCancelled(true);
+        if (tous) {
+            for (int i : cases) {
+                inv.setItem(i, null);
+            }
+            e.getView().setCursor(un);
+        } else {
+            inv.setItem(e.getSlot(), un);
+            e.getView().setCursor(null);
+        }
+        ObjetsBatons.Lu fin = o.lire(un);
+        String mult = ObjetsBatons.multiplicateur(fin.baton().multiplicateur()), reste = Montants.nombre(fin.utilisations());
+        sonReunion.jouer(p);
+        t().envoyer(p, "batons.reunis", "utilisations", reste, "multiplicateur", mult, "nombre", String.valueOf(ensemble.size()));
+        String ligne = t().texte("batons.journal-reunion", "joueur", p.getName(), "nombre", String.valueOf(ensemble.size()), "multiplicateur", mult,
+                "baton", fin.baton().id(), "utilisations", reste);
+        if (!ligne.isEmpty()) {
+            plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> JournalBatons.ecrire(plugin, o.config().journalFichier, ligne));
+        }
     }
 
     // ------------------------------------------------------------------ objets

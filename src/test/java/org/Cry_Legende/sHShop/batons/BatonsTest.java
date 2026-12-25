@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -88,7 +89,23 @@ class BatonsTest {
         assertNull(c.baton("mauvais_materiau"));
         assertEquals(2, avert.size(), avert.toString());
         assertTrue(c.materiaux.contains(Material.BLAZE_ROD));
-        assertEquals("&7• &fDurabilité: &d42&7/&d750", b.remplir(b.description().getFirst(), 42, "1,10"));
+        assertEquals("&7• &fDurabilité: &d42&7/&d750", b.remplir(b.description().getFirst(), 42, 750, "1,10"));
+    }
+
+    @Test
+    void deuxBatonsDuMemeMultiplicateurAdditionnentLeursUtilisations() throws Exception {
+        Baton box = new Baton("sellstick_box1", Material.GOLDEN_HOE, "&dSellStick", List.of("{utilisations}/{maximum}"), true, "", 1, 50);
+        Baton gros = new Baton("sellstick_box5", Material.GOLDEN_HOE, "&dSellStick", List.of(), true, "", 1.0, 1000);
+        Baton autre = new Baton("sellstick_box2", Material.GOLDEN_HOE, "&dSellStick", List.of(), true, "", 1.1, 25);
+        assertTrue(ObjetsBatons.memeMultiplicateur(box, gros));
+        assertFalse(ObjetsBatons.memeMultiplicateur(box, autre));
+        List<ObjetsBatons.Lu> lus = List.of(new ObjetsBatons.Lu(box, 14, 50, false), new ObjetsBatons.Lu(gros, 1000, 1000, false), new ObjetsBatons.Lu(box, 3, 50, true));
+        assertEquals(1017, ObjetsBatons.total(lus, i -> 1));
+        assertEquals(1020, ObjetsBatons.total(lus, i -> i == 2 ? 2 : 1), "deux bâtons empilés comptent deux fois");
+        assertEquals(-1, ObjetsBatons.total(lus, i -> 1_000_000), "trop pour un seul bâton : rien ne se réunit");
+        assertEquals("1017/1017", box.remplir(box.description().getFirst(), 1017, 1017, "1"));
+        assertTrue(lire("", new ArrayList<>()).reunion, "actif quand le fichier n'en dit rien");
+        assertFalse(lire("reunir:\n  actif: false\n", new ArrayList<>()).reunion);
     }
 
     @Test

@@ -32,8 +32,8 @@ public record Baton(String id, Material materiau, String nom, List<String> descr
     }
 
     /** Une ligne de nom ou de description avec ses valeurs : {utilisations}, {maximum}, {multiplicateur}. */
-    public String remplir(String texte, int restantes, String multiplicateurTexte) {
-        return texte.replace("{utilisations}", String.valueOf(restantes)).replace("{maximum}", String.valueOf(utilisations))
+    public String remplir(String texte, int restantes, int maximum, String multiplicateurTexte) {
+        return texte.replace("{utilisations}", String.valueOf(restantes)).replace("{maximum}", String.valueOf(maximum))
                 .replace("{multiplicateur}", multiplicateurTexte);
     }
 }

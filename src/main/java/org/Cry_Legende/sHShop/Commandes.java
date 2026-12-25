@@ -217,7 +217,7 @@ final class Commandes implements TabExecutor {
                 }
                 t().envoyer(s, "admin.baton.titre", "nombre", String.valueOf(tous.size()));
                 for (Baton x : tous) {
-                    t().envoyer(s, "admin.baton.ligne", "baton", x.id(), "nom", x.remplir(x.nom(), x.utilisations(),
+                    t().envoyer(s, "admin.baton.ligne", "baton", x.id(), "nom", x.remplir(x.nom(), x.utilisations(), x.utilisations(),
                                     ObjetsBatons.multiplicateur(x.multiplicateur())), "multiplicateur", ObjetsBatons.multiplicateur(x.multiplicateur()),
                             "utilisations", String.valueOf(x.utilisations()), "materiau", x.materiau().name());
                 }

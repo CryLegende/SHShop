@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHShop.batons;
 
 import org.Cry_Legende.sHShop.Cles;
+import org.Cry_Legende.sHShop.Son;
 import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -33,6 +34,8 @@ public final class ConfigBatons {
     public final boolean confirmation;
     public final long confirmationMs;
     public final long intervalleMs;
+    /** Deux bâtons de même multiplicateur se réunissent dans l'inventaire. */
+    public final boolean reunion;
     public final Set<Material> conteneurs;
     public final List<String> protections;
     public final Set<String> mondesInterdits;
@@ -41,6 +44,7 @@ public final class ConfigBatons {
     /** Matériaux lus pour reconnaître un bâton : ceux des bâtons et ceux de anciens-materiaux. */
     public final Set<Material> materiaux;
     private final Map<String, Baton> batons;
+    private final ConfigurationSection racine;
 
     /** Les blocs d'une famille du jeu (« #minecraft:copper_chests »), vide si elle n'existe pas. */
     public static Set<Material> famille(String nom) {
@@ -54,6 +58,8 @@ public final class ConfigBatons {
         this.confirmation = c.getBoolean("confirmation.actif", true);
         this.confirmationMs = Math.max(1, c.getLong("confirmation.delai-secondes", 10)) * 1000L;
         this.intervalleMs = Math.max(0, c.getLong("intervalle-ms", 150));
+        this.racine = c;
+        this.reunion = c.getBoolean("reunir.actif", true);
         Set<Material> cont = EnumSet.noneOf(Material.class);
         for (String nom : c.getStringList("conteneurs")) {
             if (nom.strip().startsWith("#")) {
@@ -127,6 +133,11 @@ public final class ConfigBatons {
     public static ConfigBatons lire(ConfigurationSection c, Logger log, Consumer<String> avert, Predicate<Material> objet,
                                     Predicate<Material> bloc, Function<String, Set<Material>> familles) {
         return new ConfigBatons(c, log, avert, objet, bloc, familles);
+    }
+
+    /** Le son de deux bâtons réunis. À lire une fois le serveur là : il cherche ce son dans le jeu. */
+    Son sonReunion(Logger log) {
+        return Son.lire(racine, "reunir", log);
     }
 
     /** Le bâton de cet id (sans tenir compte des majuscules), ou null. */

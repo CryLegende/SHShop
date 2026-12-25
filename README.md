@@ -52,6 +52,7 @@ Un clic droit avec un bâton sur un conteneur vend tout ce qui s'y vend, au prix
 - **Conteneurs** : ceux de la liste `conteneurs` (coffre, coffre piégé, tonneau, boîte de Shulker ; un grand coffre en entier), et ceux d'autres plugins qui enregistrent le service `ConteneurVente` (coffres à pages, réserves de shops).
 - **Confirmation** (`confirmation`) : le premier clic sur un conteneur montre le prix de son contenu (le conteneur s'ouvre comme d'habitude), un second clic sur le même dans le délai le vend.
 - **Protections** (`protections`) : le clic est rejoué aux seuls écouteurs des plugins listés (îles, régions) ; s'ils refusent le bloc au joueur, il ne vend rien.
+- **Réunion** (`reunir` de `batons.yml`) : dans son inventaire, un joueur pose un bâton sur un autre du même multiplicateur et ils n'en font plus qu'un, utilisations additionnées ; celui qui reçoit garde son nom. Un double clic réunit d'un coup tous ceux du même nom. `{maximum}` monte avec les utilisations, et chaque réunion a sa ligne dans les fichiers du staff.
 - **Une vente** : les piles qui se vendent sont retirées du conteneur pendant sa lecture, sous son verrou, puis la boutique paie en une fois ce qui a été retiré. Paiement refusé : la vente est annulée et les piles reviennent dans le conteneur. Un bâton posé dans le conteneur ne se vend jamais.
 - **Suivi** : chaque vente est notée dans le journal de la boutique (canal `baton`) et en une ligne dans les fichiers du staff (SHLogs, fichier `batons`). `/shshop stats` donne le coût médian d'une vente au bâton.
 
