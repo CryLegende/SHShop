@@ -36,6 +36,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import org.bukkit.Bukkit;
+import org.Cry_Legende.sHShop.api.SHShopBatonEvent;
 import org.Cry_Legende.sHShop.api.SHShopVenteEvent;
 
 /**
@@ -200,7 +201,7 @@ public final class Batons implements Listener {
             Confirmation conf = confirmations.get(u);
             if (conf == null || !conf.pour(bloc, maintenant)) {
                 try {
-                    demander(e, p, lu.baton(), trouve, bloc, tarif, maintenant + c.confirmationMs);
+                    demander(e, p, main, lu, trouve, bloc, tarif, maintenant + c.confirmationMs);
                 } catch (RuntimeException ex) {
                     plugin.getLogger().log(Level.SEVERE, "Prix d'un coffre au bâton pour " + p.getName() + " en erreur", ex);
                     e.setCancelled(true);
@@ -221,7 +222,8 @@ public final class Batons implements Listener {
     }
 
     /** Premier clic : le prix, sans rien retirer. Le clic continue (le conteneur s'ouvre) ; rien à vendre : il s'arrête. */
-    private void demander(PlayerInteractEvent e, Player p, Baton b, Conteneurs.Trouve trouve, Block bloc, Tarif tarif, long jusqua) {
+    private void demander(PlayerInteractEvent e, Player p, EquipmentSlot main, ObjetsBatons.Lu lu, Conteneurs.Trouve trouve, Block bloc, Tarif tarif, long jusqua) {
+        Baton b = lu.baton();
         tarif.estimer(trouve.conteneur().piles(bloc, p, tarif::vendable, false));
         double total = tarif.estimationAjustee(plugin.bonus(), CANAL, b.multiplicateur());
         if (!(total > 0)) {
@@ -232,6 +234,21 @@ public final class Batons implements Listener {
         confirmations.put(p.getUniqueId(), new Confirmation(bloc.getWorld().getUID(), bloc.getX(), bloc.getY(), bloc.getZ(), jusqua));
         t().envoyer(p, "batons.confirmation", "montant", Montants.nombre(total),
                 "multiplicateur", ObjetsBatons.multiplicateur(b.multiplicateur()));
+        annoncer(p, SHShopBatonEvent.Moment.PRIX, main, b, lu.utilisations());
+    }
+
+    /** Dit le geste aux plugins qui le montrent ; vrai si l'un d'eux montre aussi la casse. */
+    private boolean annoncer(Player p, SHShopBatonEvent.Moment moment, EquipmentSlot main, Baton b, int restantes) {
+        if (!SHShopBatonEvent.ecoute()) {
+            return false;
+        }
+        SHShopBatonEvent ev = new SHShopBatonEvent(p, moment, main, b.id(), b.multiplicateur(), Math.max(0, restantes));
+        try {
+            Bukkit.getPluginManager().callEvent(ev);
+        } catch (RuntimeException ex) {
+            plugin.getLogger().log(Level.WARNING, "Annonce d'un clic de bâton en erreur", ex);
+        }
+        return ev.casseMontree();
     }
 
     /**
@@ -366,13 +383,17 @@ public final class Batons implements Listener {
             return b.utilisations();
         }
         if (p.getGameMode() == GameMode.CREATIVE) {
+            annoncer(p, SHShopBatonEvent.Moment.VENTE, main, b, lu.utilisations());
             return lu.utilisations();
         }
         int reste = lu.utilisations() - 1;
+        boolean casseMontree = annoncer(p, SHShopBatonEvent.Moment.VENTE, main, b, reste);
         ItemStack autres = enMain.getAmount() > 1 ? enMain.asQuantity(enMain.getAmount() - 1) : null;
         if (reste <= 0) {
             inv.setItem(main, null);
-            p.broadcastSlotBreak(main);
+            if (!casseMontree) {
+                p.broadcastSlotBreak(main);
+            }
         } else {
             inv.setItem(main, o.creer(lu.baton(), reste, lu.maximum()));
         }
