@@ -94,7 +94,7 @@ batons:
     nom: '&eBâton de vente'
     description:
       - '&7Multiplicateur &ex{multiplicateur}'
-      - '&7Utilisations &e{utilisations}&7/&e{maximum}'
+      - '&7Utilisations &e{utilisations}'
       - ''
       - '&7Un clic droit sur un coffre vend son contenu.'
       - '&7Posé sur un autre x{multiplicateur}, il additionne leurs utilisations.'
@@ -106,7 +106,7 @@ batons:
     nom: '&6Bâton de vente doré'
     description:
       - '&7Multiplicateur &6x{multiplicateur}'
-      - '&7Utilisations &6{utilisations}&7/&6{maximum}'
+      - '&7Utilisations &6{utilisations}'
       - ''
       - '&7Un clic droit sur un coffre vend son contenu.'
       - '&7Posé sur un autre x{multiplicateur}, il additionne leurs utilisations.'
