@@ -12,8 +12,9 @@ final class LienPapi {
     private LienPapi() {
     }
 
+    /** Pour un texte qui s'affiche. Les couleurs des autres plugins s'écrivent comme les nôtres, {@link Textes} ne lit que « & ». */
     static String remplir(Player p, String texte) {
-        return Variables.remplacer(p, texte);
+        return Variables.afficher(p, texte).replace('§', '&');
     }
 
     /** Enregistre %shshop_…% ; l'extension est gardée au rechargement de PlaceholderAPI. */

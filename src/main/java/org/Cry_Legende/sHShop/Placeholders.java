@@ -155,7 +155,10 @@ public final class Placeholders {
         return Montants.nombre(n);
     }
 
-    /** Remplace %shshop_…% puis, si PlaceholderAPI est là, ses placeholders, dans un texte de menu. */
+    /**
+     * Remplace %shshop_…% puis, si PlaceholderAPI est là, ses placeholders, dans un texte de menu. Ceux qui n'ont pas de valeur s'y
+     * lisent « invalide » en rouge.
+     */
     public String appliquer(Player joueur, String texte) {
         String t = texte;
         int i = t.indexOf("%shshop_");
